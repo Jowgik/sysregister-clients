@@ -1,7 +1,7 @@
 {
   "name": "@sysregister/sdk",
   "version": "0.1.1",
-  "description": "The TypeScript SDK over the Sreg front's routes (ADR 0005): keys made on the developer's machine, every request an Ed25519-signed claim, every refusal a typed error.",
+  "description": "The TypeScript SDK for SysRegister (ADR 0005): keys made on the developer's machine, every request an Ed25519-signed claim, every refusal a typed error.",
   "type": "module",
   "main": "dist/src/index.js",
   "types": "dist/src/index.d.ts",
