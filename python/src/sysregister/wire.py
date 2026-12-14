@@ -50,6 +50,7 @@ class Asked(IntEnum):
     LOOKED = 12
     PLACE = 13
     QUERY = 14
+    USAGE = 15
 
 
 @dataclass(frozen=True)

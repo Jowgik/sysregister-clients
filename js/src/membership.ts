@@ -37,16 +37,20 @@ export function memberKindsOf(text: string, kind: string): readonly string[] {
   for (const each of kinds[1]) {
     const held = objectOf(each, "kinds[]");
     if (valueOf(held, "name") === kind) {
-      const named = valueOf(held, "member_kinds");
+      const part = valueOf(held, "membership");
+      if (part === undefined) {
+        return [];
+      }
+      const named = valueOf(objectOf(part, `kinds.${kind}.membership`), "member_kinds");
       if (named === undefined) {
         return [];
       }
       if (!Array.isArray(named)) {
-        throw new DefinitionsUnreadable(`kinds.${kind}.member_kinds`, "is not a list");
+        throw new DefinitionsUnreadable(`kinds.${kind}.membership.member_kinds`, "is not a list");
       }
       return named.map((one) => {
         if (typeof one !== "string") {
-          throw new DefinitionsUnreadable(`kinds.${kind}.member_kinds`, "names a kind that is not text");
+          throw new DefinitionsUnreadable(`kinds.${kind}.membership.member_kinds`, "names a kind that is not text");
         }
         return one;
       });
@@ -108,8 +112,13 @@ export async function currentMembers(front: Front, signer: Signer, node: Id): Pr
   return read.members.filter((each) => each.current).map((each) => each.member);
 }
 
+/** The current members of a node, each by the name of the kind asked. */
+export interface MembersByKind {
+  readonly [kind: string]: readonly Id[];
+}
+
 /** The current members of `node` named by the kind of each: the kinds asked, each with its units that are in the node. */
-export async function membersByKind(front: Front, signer: Signer, node: Id, kinds: readonly string[]): Promise<{ readonly [kind: string]: readonly Id[] }> {
+export async function membersByKind(front: Front, signer: Signer, node: Id, kinds: readonly string[]): Promise<MembersByKind> {
   const current = new Set(await currentMembers(front, signer, node));
   const named: { [kind: string]: readonly Id[] } = {};
   for (const kind of kinds) {

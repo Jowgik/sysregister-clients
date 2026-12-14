@@ -76,6 +76,8 @@ export enum Asked {
   Kinds = 7,
   Heads = 8,
   Declaring = 9,
+  /** GET /v1/walls/{wall}/usage: the wall's usage meters (crates/contract/src/wire.rs Asked::Usage, the next number after Query). */
+  Usage = 15,
 }
 
 /** The one query of the read of a kind's units: the kind's name (crates/front/src/route.rs `KIND`). */

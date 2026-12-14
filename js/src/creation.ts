@@ -79,10 +79,15 @@ function carriedFacts(wall: Id): { readonly attribute: Id; readonly type: bigint
   return facts.map((each) => ({ attribute: each.attribute, type: factTypeNumber(each.value), bytes: encodeValue(each.value) }));
 }
 
-/** The id of the grant node begun at `position`: a version 7 whose time is the transaction's and whose other bits are the leaf of the wall, the transaction and the position (`Beginning::derived`). */
-function grantNode(wall: Id, transaction: Id, position: number): Id {
+/** The id of a node an act begins at `position` (crates/node/src/link.rs `Beginning::derived`, derived and never chosen): a version 7 whose time is the transaction's and whose other bits are the leaf of the wall, the transaction and the position. */
+export function begunNodeId(wall: Id, transaction: Id, position: number): Id {
   const seed = leaf(Domain.Action, [field.text(BEGUN_TAG), field.id(wall), field.id(transaction), field.count(position)]);
   return idAt(idMicros(transaction) / 1000n, seed.subarray(0, 10));
+}
+
+/** The id of the grant node begun at `position`: the same derivation the creation act's grant nodes and a developer's nodes share. */
+function grantNode(wall: Id, transaction: Id, position: number): Id {
+  return begunNodeId(wall, transaction, position);
 }
 
 /** One grant node of the act: its id, and the operation it grants. */

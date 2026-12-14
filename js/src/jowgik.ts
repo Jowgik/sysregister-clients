@@ -13,6 +13,11 @@
 // the definitions it is on.
 
 import { Applied, Front } from "./client.js";
+import { Acts, ActHost } from "./acts.js";
+import { begunNodeId } from "./creation.js";
+import { beginNode, beginNodeBody, currentMembers, joinBody, leaveBody, membersByKind, MembersByKind, writeLink } from "./membership.js";
+import { Move, entryContent } from "./money.js";
+import { BegunNode, NodeClient, NodeHost, NodeKindNotHeld } from "./nodes.js";
 import { Defined, compileDefinitions, kindOf } from "./definitions.js";
 import { DeployActBody, DeployBody, deployHash, Target } from "./developer.js";
 import { AppliedAct, MoveRefused, stepCommand, StepWallForeign } from "./deploy.js";
@@ -101,7 +106,7 @@ interface Placement {
 }
 
 /** The client of a developer's environment. */
-export class Sreg {
+export class Sreg implements NodeHost, ActHost {
   readonly #front: Front;
   readonly #key: SecretKey;
   #placed: Promise<Placement> | null = null;
@@ -116,6 +121,60 @@ export class Sreg {
   /** The kind named `name`: its units are started, changed, listed and read by the names of its facts. */
   kind(name: string): KindClient {
     return new KindClient(this, name);
+  }
+
+  /** The membership kind named `name`: its nodes are begun, joined, left and read by the units that are their members. */
+  nodeKind(name: string): NodeClient {
+    return new NodeClient(this, name);
+  }
+
+  /** The builders of acts of several parts: starts, changes, retracts, joins, leaves or moves, each one act. */
+  acts(): Acts {
+    return new Acts(this);
+  }
+
+  /** The units of `kind` that the transaction `transaction` started, in the order they were started. */
+  async startedIn(kind: string, transaction: Id): Promise<readonly Id[]> {
+    const units = await this.#front.unitsOf((await this.#signer()).signer, kind);
+    return units.units.filter((each) => each.transaction === transaction).map((each) => each.unit);
+  }
+
+  /** The act that moves `moves`, one signed command: every move applied, or the engine's refusal of the whole. */
+  async sendMoves(reason: string, moves: readonly Move[]): Promise<Applied> {
+    const { signer, project } = await this.#signer();
+    return this.#front.act(signer.place.organization, signCommand(signer, entryContent(reason, project, moves)));
+  }
+
+  /** The act that begins a node of the membership kind `kind` at the version the wall holds, signed here and applied. */
+  async beginNode(reason: string, kind: string, stateFact: string, state: string, first: Id, others: readonly Id[]): Promise<BegunNode> {
+    const { signer, project } = await this.#signer();
+    const held = (await this.#front.kinds(signer)).kinds.find((each) => each.name === kind && each.className === "membership");
+    if (held === undefined) {
+      throw new NodeKindNotHeld(kind);
+    }
+    const body = beginNodeBody(project, reason, { name: kind, version: held.version }, stateFact, state, { unit: first }, others.map((each) => ({ unit: each })));
+    const applied = await beginNode(this.#front, signer, body);
+    return { ...applied, node: begunNodeId(signer.place.organization, applied.transaction, 0) };
+  }
+
+  /** The act that joins `member` to `node`, signed here and applied. */
+  async joinNode(reason: string, member: Id, node: Id): Promise<Applied> {
+    return writeLink(this.#front, (await this.#signer()).signer, joinBody(reason, { unit: member }, node));
+  }
+
+  /** The act that takes `member` out of `node`, signed here and applied. */
+  async leaveNode(reason: string, member: Id, node: Id): Promise<Applied> {
+    return writeLink(this.#front, (await this.#signer()).signer, leaveBody(reason, { unit: member }, node));
+  }
+
+  /** The members of `node` now. */
+  async nodeMembers(node: Id): Promise<readonly Id[]> {
+    return currentMembers(this.#front, (await this.#signer()).signer, node);
+  }
+
+  /** The current members of `node` that are units of each kind asked. */
+  async nodeMembersByKind(node: Id, kinds: readonly string[]): Promise<MembersByKind> {
+    return membersByKind(this.#front, (await this.#signer()).signer, node, kinds);
   }
 
   /** Where the key signs, read once from the front on the first signed call (`GET /v1/keys/{key}/place`); a failed read is asked again by the next call. */
@@ -305,6 +364,19 @@ function signerOf(on: Id, project: Id, projectSigner: Signer, wall: Id, wallSign
   throw new StepWallForeign(on);
 }
 
+/** The reason an act is signed with, and the version a change expects the unit to still be at. */
+export interface ChangeOptions extends Why {
+  readonly expect?: number;
+}
+
+/** The unit has no version in the record: no version can be named as an expectation. */
+export class UnitHasNoVersion extends Error {
+  constructor(readonly unit: Id) {
+    super(`the unit ${unit} has no version`);
+    this.name = "UnitHasNoVersion";
+  }
+}
+
 /** One kind's units, by the names of its facts. */
 export class KindClient {
   constructor(private readonly db: Sreg, readonly name: string) {}
@@ -320,10 +392,25 @@ export class KindClient {
     return { ...applied, unit: unit.unit };
   }
 
-  /** States `facts` of the unit by name. */
-  async change(unit: Id, facts: { readonly [name: string]: FactInput }, why: Why = {}): Promise<Applied> {
+  /** States `facts` of the unit by name. With `expect`, the version of the unit the caller read (`versionOf`): the engine refuses the act JG1390, writing nothing, when the unit has moved past it. */
+  async change(unit: Id, facts: { readonly [name: string]: FactInput }, why: ChangeOptions = {}): Promise<Applied> {
     const reason = why.reason === undefined ? `changes a ${this.name}` : why.reason;
-    return this.db.write(changeBody(reason, unit, facts, this.db.definitions()));
+    return this.db.write(changeBody(reason, unit, facts, this.db.definitions(), why.expect === undefined ? null : why.expect));
+  }
+
+  /** The latest version of the unit now, to name as `expect` in a change. */
+  async versionOf(unit: Id): Promise<number> {
+    const read = await this.db.get(unit, []);
+    let most: number | null = null;
+    for (const each of read.versions) {
+      if (most === null || each.version > most) {
+        most = each.version;
+      }
+    }
+    if (most === null) {
+      throw new UnitHasNoVersion(unit);
+    }
+    return most;
   }
 
   /** The kind's units, each with the facts of `facts` asked of it (none asked: the units only). */

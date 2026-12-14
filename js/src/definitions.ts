@@ -45,6 +45,14 @@ export interface DefinedKind {
   readonly facts: readonly DefinedFact[];
   readonly unique: readonly string[];
   readonly measures: readonly DefinedMeasure[];
+  /** The atom the kind is realized under (`"entity"`, `"membership"`, ...), or null when the file names none. */
+  readonly atom: string | null;
+  /** The member kinds a membership kind names in its `membership` part, in the file's order; none when the kind is no membership. */
+  readonly memberKinds: readonly string[];
+  /** The state fact of a record or membership kind, or null when the file names none. */
+  readonly state: string | null;
+  /** The first state a unit of the kind begins in, or null when the file names none. */
+  readonly first: string | null;
 }
 
 /** A parameter of an operation kind as the file writes it: a fact's type by its word, or an existing unit of a kind. */
@@ -237,6 +245,20 @@ function measuresOf(project: Id, kind: Shape): DefinedMeasure[] {
   });
 }
 
+/** The member kinds a kind of the file names in its `membership` part (crates/front/src/membership_def.rs), in the file's order; a kind with no membership part names none. */
+function memberKindsOfKind(kind: Shape): readonly string[] {
+  if (!kind.has("membership")) {
+    return [];
+  }
+  const part = kind.shape("membership");
+  return part.list("member_kinds").map((each, at) => {
+    if (typeof each !== "string") {
+      throw new DefinitionsUnreadable(`${part.where}.member_kinds[${at}]`, "names a kind that is not text");
+    }
+    return each;
+  });
+}
+
 const TYPE_WORDS = ["time", "amount", "yes_no", "text", "bytes", "number", "decimal"] as const;
 const GRANT_WORDS = ["start", "state", "retract", "join", "leave"] as const;
 
@@ -307,7 +329,16 @@ export function compileDefinitions(project: Id, text: string): Defined {
         measures.push(each);
       }
     }
-    kinds.push({ name: kind.text("name"), facts, unique: facts.filter((fact) => fact.unique !== null).map((fact) => fact.name), measures: own });
+    kinds.push({
+      name: kind.text("name"),
+      facts,
+      unique: facts.filter((fact) => fact.unique !== null).map((fact) => fact.name),
+      measures: own,
+      atom: kind.has("atom") ? kind.text("atom") : null,
+      memberKinds: memberKindsOfKind(kind),
+      state: kind.has("state") ? kind.text("state") : null,
+      first: kind.has("first") ? kind.text("first") : null,
+    });
   });
   return { project, operations, kinds, declarations, measures };
 }

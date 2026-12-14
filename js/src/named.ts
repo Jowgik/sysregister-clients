@@ -127,14 +127,14 @@ export function bodyValueOf(name: string, given: FactInput, declaredType: string
 }
 
 /** One fact of a body written with a name: the front turns the name into the attribute the project's names give it. */
-interface NamedFact {
+export interface NamedFact {
   readonly name: string;
   readonly value: BodyValueNamed;
-  readonly stance: "assert";
+  readonly stance: "assert" | "retract";
 }
 
 /** The body of a start or a change as the developer writes it: every part the engine's parser lists, the facts by name, a start without its kind's version. */
-type NamedBody = Omit<DeveloperBody, "starts" | "changes"> & {
+export type NamedBody = Omit<DeveloperBody, "starts" | "changes"> & {
   readonly starts: readonly { readonly kind: string; readonly facts: readonly NamedFact[] }[];
   readonly changes: readonly { readonly target: { readonly unit: string }; readonly facts: readonly NamedFact[] }[];
 };
@@ -145,23 +145,34 @@ export interface WrittenBody {
   readonly operation: Operation;
 }
 
-function factsOf(facts: { readonly [name: string]: FactInput }, defined: Defined | null): NamedFact[] {
+function factsOf(facts: { readonly [name: string]: FactInput }, defined: Defined | null, stance: "assert" | "retract"): NamedFact[] {
   return Object.entries(facts).map(([name, given]) => {
     const declaration = defined === null ? null : declarationOf(defined, attributeOf(defined.project, name));
     const declared = declaration === null ? null : declaration.limits.type;
-    return { name, value: bodyValueOf(name, given, declared), stance: "assert" as const };
+    return { name, value: bodyValueOf(name, given, declared), stance };
   });
+}
+
+/** The facts of a body's part by name, each value typed by the definitions when they declare the fact, each stated with `stance`. */
+export function namedFacts(facts: { readonly [name: string]: FactInput }, defined: Defined | null, stance: "assert" | "retract" = "assert"): NamedFact[] {
+  return factsOf(facts, defined, stance);
+}
+
+/** The JSON text a body written with names is sent as: whole numbers beyond 2^53 written exactly, as their bigint digits. */
+export function namedBodyText(body: NamedBody): string {
+  return print(body);
 }
 
 /** A body that starts one unit of `kind` stating `facts`; its operation is Start. */
 export function startBody(reason: string, kind: string, facts: { readonly [name: string]: FactInput }, defined: Defined | null): WrittenBody {
-  const body: NamedBody = { ...emptyBody(reason), starts: [{ kind, facts: factsOf(facts, defined) }], changes: [] };
+  const body: NamedBody = { ...emptyBody(reason), starts: [{ kind, facts: factsOf(facts, defined, "assert") }], changes: [] };
   return { text: print(body), operation: Operation.Start };
 }
 
-/** A body that states `facts` of the unit `unit`; its operation is State. */
-export function changeBody(reason: string, unit: Id, facts: { readonly [name: string]: FactInput }, defined: Defined | null): WrittenBody {
-  const body: NamedBody = { ...emptyBody(reason), starts: [], changes: [{ target: { unit }, facts: factsOf(facts, defined) }] };
+/** A body that states `facts` of the unit `unit`; its operation is State. With `expect`, it names the version of the unit it read (JG1390 when the unit has moved past it). */
+export function changeBody(reason: string, unit: Id, facts: { readonly [name: string]: FactInput }, defined: Defined | null, expect: number | null = null): WrittenBody {
+  const reads = expect === null ? [] : [{ unit, version: expect }];
+  const body: NamedBody = { ...emptyBody(reason), starts: [], changes: [{ target: { unit }, facts: factsOf(facts, defined, "assert") }], reads };
   return { text: print(body), operation: Operation.State };
 }
 

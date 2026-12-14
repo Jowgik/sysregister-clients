@@ -8,9 +8,9 @@ import { attributeOf, beginNodeBody, bodyOperation, DefinitionsUnreadable, issue
 
 const DEFINITIONS = `{"kinds":[
   {"name":"Deal","atom":"membership","access":"open","state":"stage","first":"open","steps":[],"facts":[],
-   "node_states":["open"],"member_states":["active"],"member_kinds":["Sale","Vehicle","Buyer"],
+   "membership":{"node_states":["open"],"member_states":["active"],"member_kinds":["Sale","Vehicle","Buyer"],
    "counts":[{"node_state":"open","member_state":"active","per_node":{"type":"at_most","n":3},"per_member":{"type":"any"}}],
-   "pairs":"once","duplicates":"refused","direction":"flat"},
+   "pairs":"once","duplicates":"refused","direction":"flat"}},
   {"name":"Note","atom":"entity","access":"open","state":"status","first":"draft","steps":[],"facts":[]}
 ]}`;
 
@@ -18,7 +18,7 @@ test("a kind's member kinds are read by name in the file's order, and a kind tha
   assert.deepEqual(memberKindsOf(DEFINITIONS, "Deal"), ["Sale", "Vehicle", "Buyer"]);
   assert.deepEqual(memberKindsOf(DEFINITIONS, "Note"), []);
   assert.throws(() => memberKindsOf(DEFINITIONS, "Invoice"), DefinitionsUnreadable);
-  assert.throws(() => memberKindsOf('{"kinds":[{"name":"Deal","member_kinds":"Sale"}]}', "Deal"), DefinitionsUnreadable);
+  assert.throws(() => memberKindsOf('{"kinds":[{"name":"Deal","membership":{"member_kinds":"Sale"}}]}', "Deal"), DefinitionsUnreadable);
 });
 
 test("a node begun, a join and a leave are each one act of one operation", () => {
