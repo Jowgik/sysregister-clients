@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /tmp/claude-1000/-home-sayednadim-Codespace-jowgik-platform-jowgik-engine/76a135f9-d68e-4da0-bf0a-f9ed45cc9e6c/scratchpad/venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/sayednadim/Codespace/jowgik/platform/jowgik-engine/.claude/worktrees/py-surface/sdk/python
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/test_platform_wire.py::test_a_platform_requests_hash_is_the_sha256_of_its_tag_method_target_and_body PASSED [ 20%]
+tests/test_platform_wire.py::test_a_request_signed_for_one_method_target_or_body_is_no_request_for_another PASSED [ 40%]
+tests/test_platform_wire.py::test_the_platform_routes_are_the_fronts PASSED [ 60%]
+tests/test_platform_wire.py::test_a_key_file_is_read_with_its_key_and_the_walls_it_is_placed_on PASSED [ 80%]
+tests/test_platform_wire.py::test_a_key_file_whose_public_half_is_not_its_secrets_or_whose_secret_is_short_is_refused_without_showing_the_secret PASSED [100%]
+
+============================== 5 passed in 0.07s ===============================
+Success: no issues found in 56 source files

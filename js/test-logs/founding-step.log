@@ -1,0 +1,10 @@
+scripts/test.sh with JOWGIK_FRONT_TREE = front/read-routes 519916fd: npm test, the SDK against a real front on postgres:17.11
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+including (ok): "a browser's key founds a wall by the SDK's own founding act, and the wall answers its first agent's key";
+"a kind declared by the SDK's body is held, starts a unit, which is read back"; the two byte checks of test-logs/bytes-step.log.

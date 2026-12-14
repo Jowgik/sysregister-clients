@@ -1,0 +1,60 @@
+== bytes folder: this lane's own run of crates/cli/tests/bytes.rs and crates/front/tests/bytes_rules.rs (target/local/bytes-cli.log, bytes-rules.log, both exit 0)
+============================= test session starts ==============================
+platform linux -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0 -- /home/sayednadim/Codespace/jowgik/platform/jowgik-engine/.claude/worktrees/sdk-python/sdk/python/../../target/local/pyvenv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/sayednadim/Codespace/jowgik/platform/jowgik-engine/.claude/worktrees/sdk-python/sdk/python
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 47 items
+
+tests/test_bytes.py::test_a_walls_founding_act_is_the_bytes_the_engine_writes_for_the_same_wall_key_and_ids PASSED [  2%]
+tests/test_bytes.py::test_each_kind_classs_stored_body_is_the_bytes_the_engine_writes_for_the_same_kind PASSED [  4%]
+tests/test_bytes.py::test_a_kinds_rules_an_operations_guards_and_a_mods_body_are_the_bytes_the_engine_writes_for_the_same_inputs PASSED [  6%]
+tests/test_bytes.py::test_the_bytes_folder_is_named_by_the_environment PASSED [  8%]
+tests/test_developer.py::test_the_place_is_read_once_before_the_first_signed_call_and_signed_by_the_key PASSED [ 10%]
+tests/test_developer.py::test_a_start_by_names_is_translated_by_the_front_signed_over_the_text_it_answered_applied_and_its_unit_found PASSED [ 12%]
+tests/test_developer.py::test_a_change_states_facts_of_a_unit_by_name_and_calls_the_operation_state PASSED [ 14%]
+tests/test_developer.py::test_with_no_definitions_a_plain_number_is_a_number_a_typed_value_is_what_it_says_and_a_value_of_another_type_is_refused_before_it_is_sent PASSED [ 17%]
+tests/test_developer.py::test_a_translation_whose_text_is_not_the_hash_it_answers_is_not_signed PASSED [ 19%]
+tests/test_developer.py::test_a_list_and_a_get_read_units_by_the_names_asked_and_the_kinds_own_names_when_the_file_is_held PASSED [ 21%]
+tests/test_developer.py::test_a_refusal_carries_the_engines_code_its_words_its_cause_and_the_line_of_the_definitions PASSED [ 23%]
+tests/test_developer.py::test_an_answer_outside_the_contract_is_a_wire_error_naming_it_and_a_lost_connection_is_a_transport_error PASSED [ 25%]
+tests/test_developer.py::test_a_key_whose_environment_wall_is_not_founded_cannot_write_or_read_units PASSED [ 27%]
+tests/test_developer.py::test_a_deploy_posts_the_file_signs_the_steps_each_answer_asks_for_and_posts_again_until_the_wall_holds_the_file PASSED [ 29%]
+tests/test_developer.py::test_a_move_the_engine_refused_is_the_outcome_with_its_code_its_transaction_and_every_unit_that_breaks_it_named PASSED [ 31%]
+tests/test_developer.py::test_kinds_that_wait_for_the_sealer_are_the_outcome_and_a_deploy_that_never_finishes_ends_after_its_calls PASSED [ 34%]
+tests/test_developer.py::test_a_deploy_to_the_environment_the_key_is_not_of_is_refused_before_a_deploy_call_and_a_step_for_another_wall_is_never_signed PASSED [ 36%]
+tests/test_developer.py::test_a_step_is_one_of_three_acts_each_read_by_its_own_fields_and_one_outside_the_contract_is_a_wire_error PASSED [ 38%]
+tests/test_developer.py::test_an_unreadable_secret_is_refused_when_connecting_before_any_call PASSED [ 40%]
+tests/test_developer.py::test_the_definitions_a_client_is_given_must_be_readable_when_connecting PASSED [ 42%]
+tests/test_developer.py::test_the_command_a_deploy_signs_names_the_action_of_its_operation PASSED [ 44%]
+tests/test_offline.py::test_an_id_is_a_uuid_version_7_issued_ones_parse_other_versions_and_text_are_refused PASSED [ 46%]
+tests/test_offline.py::test_an_issued_id_holds_the_time_it_was_issued_at_in_microseconds PASSED [ 48%]
+tests/test_offline.py::test_each_operation_has_its_own_action_id_derived_from_its_number_alone PASSED [ 51%]
+tests/test_offline.py::test_a_leaf_is_the_sha256_of_its_domains_tag_then_each_field_as_its_tag_and_bytes PASSED [ 53%]
+tests/test_offline.py::test_numbers_that_do_not_fit_their_width_are_refused PASSED [ 55%]
+tests/test_offline.py::test_base64_is_read_whole_and_the_secret_keys_form_is_the_url_form_without_padding PASSED [ 57%]
+tests/test_offline.py::test_every_value_is_its_type_number_and_its_bytes_and_decodes_back PASSED [ 59%]
+tests/test_offline.py::test_a_key_is_ed25519_its_signature_verifies_under_its_public_half_only_and_it_never_shows_its_secret PASSED [ 61%]
+tests/test_offline.py::test_a_proof_is_the_signature_over_the_leaf_of_the_claim_and_the_key_that_signs_it PASSED [ 63%]
+tests/test_offline.py::test_a_command_calls_exactly_one_operation_none_and_several_are_refused_by_name PASSED [ 65%]
+tests/test_offline.py::test_a_commands_hash_covers_every_field_so_a_change_of_any_one_is_a_change_of_the_hash PASSED [ 68%]
+tests/test_offline.py::test_a_signed_commands_bytes_hold_its_claim_whole_and_the_proof_is_over_its_hash PASSED [ 70%]
+tests/test_offline.py::test_the_facts_an_act_carries_a_version_by_are_the_six_the_engine_states_in_its_order_and_a_move_adds_the_declaring_act PASSED [ 72%]
+tests/test_offline.py::test_a_fact_name_is_one_id_in_one_project_and_a_malformed_name_is_refused PASSED [ 74%]
+tests/test_offline.py::test_the_exact_reader_keeps_a_64_bit_whole_number_whole_and_refuses_what_the_file_does_not_take PASSED [ 76%]
+tests/test_offline.py::test_the_definitions_make_each_facts_declaration_the_names_attribute_the_need_and_the_limits_by_type PASSED [ 78%]
+tests/test_offline.py::test_a_name_two_kinds_write_is_one_declaration_when_their_limits_agree_and_refused_when_they_differ PASSED [ 80%]
+tests/test_offline.py::test_every_limits_type_is_read_and_a_file_the_sdk_cannot_read_is_refused_naming_the_field PASSED [ 82%]
+tests/test_offline.py::test_a_texts_allowed_values_are_part_of_its_declaration_in_the_engines_order_each_once PASSED [ 85%]
+tests/test_package.py::test_the_package_is_marked_typed PASSED           [ 87%]
+tests/test_package.py::test_the_version_is_the_one_pyproject_states PASSED [ 89%]
+tests/test_secretkey.py::test_a_secret_is_read_as_its_seed_its_wall_its_origin_and_its_key_id PASSED [ 91%]
+tests/test_secretkey.py::test_a_text_that_is_not_the_secrets_form_is_refused_and_the_error_never_holds_the_text PASSED [ 93%]
+tests/test_secretkey.py::test_the_last_base64_group_must_be_the_canonical_text_of_its_bytes PASSED [ 95%]
+tests/test_secretkey.py::test_a_secret_is_never_shown PASSED             [ 97%]
+tests/test_secretkey.py::test_the_variable_that_holds_the_key_is_read_and_an_absent_one_is_its_own_error PASSED [100%]
+
+============================== 47 passed in 0.16s ==============================
+Success: no issues found in 34 source files

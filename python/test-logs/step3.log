@@ -1,0 +1,13 @@
+rootdir: /home/sayednadim/Codespace/jowgik/platform/jowgik-engine/.claude/worktrees/sdk-python/sdk/python
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 5 items
+
+tests/test_secretkey.py::test_a_secret_is_read_as_its_seed_its_wall_its_origin_and_its_key_id PASSED [ 20%]
+tests/test_secretkey.py::test_a_text_that_is_not_the_secrets_form_is_refused_and_the_error_never_holds_the_text PASSED [ 40%]
+tests/test_secretkey.py::test_the_last_base64_group_must_be_the_canonical_text_of_its_bytes PASSED [ 60%]
+tests/test_secretkey.py::test_a_secret_is_never_shown PASSED             [ 80%]
+tests/test_secretkey.py::test_the_variable_that_holds_the_key_is_read_and_an_absent_one_is_its_own_error PASSED [100%]
+
+============================== 5 passed in 0.04s ===============================
+Success: no issues found in 29 source files

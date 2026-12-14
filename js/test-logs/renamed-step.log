@@ -1,0 +1,7 @@
+JOWGIK_NPM_TEST=test:renamed scripts/test.sh with JOWGIK_FRONT_TREE = front/read-routes 519916fd: the SDK in the developer's words (organization, transfer) against a real front on postgres:17.11
+cargo test -p cli --test bytes: 2 passed; cargo test -p front --test bytes_rules: 1 passed
+# tests 5
+# pass 5
+# fail 0
+(bytes: the founding act and 13 bodies; creation: an organization created by the SDK's own bytes, a kind declared, a unit read back; rules: 5 rule and mod cases.)
+The 29 tests of front.test.ts, offline.test.ts and support.ts do not compile until the founder rules the renames of their lines (the list in the commit's hand-back): `npm test` is red by that, not run here.

@@ -1,0 +1,9 @@
+scripts/test.sh with JOWGIK_FRONT_TREE = front/read-routes 519916fd: npm test, the SDK against a real front on postgres:17.11, after the engine wrote the bytes (crates/cli/tests/bytes.log, crates/front/tests/bytes_rules.log)
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+including (ok): "a kind's rules, an operation's guards and a mod's body are the bytes the engine writes for the same inputs" (5 cases: Entity with 10 rules, Agent with a rule, Membership with 4 node rules, Operation with 2 guards, a Mod's body).

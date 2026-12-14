@@ -1,0 +1,26 @@
+rootdir: /home/sayednadim/Codespace/jowgik/platform/jowgik-engine/.claude/worktrees/py-surface/sdk/python
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 15 items
+
+tests/test_platform.py::test_a_product_made_with_no_key_of_the_developers_returns_both_secret_keys_and_both_publishable_keys PASSED [  6%]
+tests/test_platform.py::test_the_secret_is_the_one_the_front_showed_and_it_signs_as_that_key PASSED [ 13%]
+tests/test_platform.py::test_no_secret_is_in_any_repr_of_a_product_made PASSED [ 20%]
+tests/test_platform.py::test_an_answer_with_no_keys_gives_none_and_never_a_default PASSED [ 26%]
+tests/test_platform.py::test_an_answer_whose_keys_lack_a_field_is_a_wire_error_naming_it PASSED [ 33%]
+tests/test_platform.py::test_an_environment_the_contract_does_not_name_is_a_wire_error PASSED [ 40%]
+tests/test_platform.py::test_every_platform_call_is_signed_by_the_portal_over_its_own_method_path_and_body PASSED [ 46%]
+tests/test_platform.py::test_a_proof_for_another_body_is_not_accepted_by_the_checker PASSED [ 53%]
+tests/test_platform.py::test_a_member_whose_first_calls_are_refused_joins_when_the_front_answers_and_the_outcome_counts_the_calls PASSED [ 60%]
+tests/test_platform.py::test_a_member_whose_every_call_is_refused_is_the_last_refusal_after_every_call_the_timeout_allows PASSED [ 66%]
+tests/test_platform_wire.py::test_a_platform_requests_hash_is_the_sha256_of_its_tag_method_target_and_body PASSED [ 73%]
+tests/test_platform_wire.py::test_a_request_signed_for_one_method_target_or_body_is_no_request_for_another PASSED [ 80%]
+tests/test_platform_wire.py::test_the_platform_routes_are_the_fronts PASSED [ 86%]
+tests/test_platform_wire.py::test_a_key_file_is_read_with_its_key_and_the_walls_it_is_placed_on PASSED [ 93%]
+tests/test_platform_wire.py::test_a_key_file_whose_public_half_is_not_its_secrets_or_whose_secret_is_short_is_refused_without_showing_the_secret PASSED [100%]
+
+============================== 15 passed in 0.10s ==============================
+........................................................................ [ 68%]
+.................................                                        [100%]
+105 passed, 5 deselected in 1.25s
+Success: no issues found in 58 source files

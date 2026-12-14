@@ -1,0 +1,218 @@
+
+> @sysregister/sdk@0.1.0 test
+> tsc -p tsconfig.browser.json && tsc -p tsconfig.json && node --test --test-concurrency=1 dist/test/offline.test.js dist/test/front.test.js dist/test/bytes.test.js dist/test/creation.test.js dist/test/rules.test.js
+
+TAP version 13
+# Subtest: a wall's founding act is the bytes the engine writes for the same wall, key and ids
+ok 1 - a wall's founding act is the bytes the engine writes for the same wall, key and ids
+  ---
+  duration_ms: 30.274568
+  type: 'test'
+  ...
+# Subtest: each kind class's stored body is the bytes the engine writes for the same kind
+ok 2 - each kind class's stored body is the bytes the engine writes for the same kind
+  ---
+  duration_ms: 2.084054
+  type: 'test'
+  ...
+# Subtest: a browser's key founds a wall by the SDK's own founding act, and the wall answers its first agent's key
+ok 3 - a browser's key founds a wall by the SDK's own founding act, and the wall answers its first agent's key
+  ---
+  duration_ms: 296.618311
+  type: 'test'
+  ...
+# Subtest: a kind declared by the SDK's body is held, starts a unit, which is read back
+ok 4 - a kind declared by the SDK's body is held, starts a unit, which is read back
+  ---
+  duration_ms: 186.683461
+  type: 'test'
+  ...
+# Subtest: the types follow the contract: the front's version, routes, bodies, header and query are the SDK's
+ok 5 - the types follow the contract: the front's version, routes, bodies, header and query are the SDK's
+  ---
+  duration_ms: 13.144202
+  type: 'test'
+  ...
+# Subtest: a wall is issued, founded with a key made here and named by its environment
+ok 6 - a wall is issued, founded with a key made here and named by its environment
+  ---
+  duration_ms: 256.970635
+  type: 'test'
+  ...
+# Subtest: one call one act: declare, start, read with its facts, and the outcome names the transaction that made it
+ok 7 - one call one act: declare, start, read with its facts, and the outcome names the transaction that made it
+  ---
+  duration_ms: 1182.858617
+  type: 'test'
+  ...
+# Subtest: a start that states a fact its kind does not describe is refused and recorded, and nothing of it is read
+ok 8 - a start that states a fact its kind does not describe is refused and recorded, and nothing of it is read
+  ---
+  duration_ms: 152.536961
+  type: 'test'
+  ...
+# Subtest: a fact stated of a unit whose kind does not describe it, and a transfer between units that hold no value, are refused by the engine
+ok 9 - a fact stated of a unit whose kind does not describe it, and a transfer between units that hold no value, are refused by the engine
+  ---
+  duration_ms: 193.291001
+  type: 'test'
+  ...
+# Subtest: a signature made by another secret under the wall's key id is refused JG411, unproven, and the wall's own key is applied
+ok 10 - a signature made by another secret under the wall's key id is refused JG411, unproven, and the wall's own key is applied
+  ---
+  duration_ms: 133.60188
+  type: 'test'
+  ...
+# Subtest: a claim for another wall is refused JG416 by the front, and an act on a wall the front does not hold JG1505
+ok 11 - a claim for another wall is refused JG416 by the front, and an act on a wall the front does not hold JG1505
+  ---
+  duration_ms: 219.853502
+  type: 'test'
+  ...
+# Subtest: a claim made more than sixty seconds before the front's time is refused JG1507
+ok 12 - a claim made more than sixty seconds before the front's time is refused JG1507
+  ---
+  duration_ms: 108.535503
+  type: 'test'
+  ...
+# Subtest: a key is begun by the first, the first is ended by the second, and the ended key is refused JG409
+ok 13 - a key is begun by the first, the first is ended by the second, and the ended key is refused JG409
+  ---
+  duration_ms: 147.003268
+  type: 'test'
+  ...
+# Subtest: a sandbox key reads nothing of a live wall: refused JG405
+ok 14 - a sandbox key reads nothing of a live wall: refused JG405
+  ---
+  duration_ms: 252.230221
+  type: 'test'
+  ...
+# Subtest: the request limit is a refusal with its code: a burst of three times a sandbox key's 25 a second meets JG1508 and 429
+ok 15 - the request limit is a refusal with its code: a burst of three times a sandbox key's 25 a second meets JG1508 and 429
+  ---
+  duration_ms: 205.657146
+  type: 'test'
+  ...
+# Subtest: the read routes answer a developer's own key: the kinds, the units of a kind, a unit's versions, refused for a name no kind has
+ok 16 - the read routes answer a developer's own key: the kinds, the units of a kind, a unit's versions, refused for a name no kind has
+  ---
+  duration_ms: 160.49481
+  type: 'test'
+  ...
+# Subtest: a developer's JSON body is an act: a fact declared, a unit started, a fact stated and a measure declared, each read back
+ok 17 - a developer's JSON body is an act: a fact declared, a unit started, a fact stated and a measure declared, each read back
+  ---
+  duration_ms: 199.636657
+  type: 'test'
+  ...
+# Subtest: a read signed for one kind's name is no read of another
+ok 18 - a read signed for one kind's name is no read of another
+  ---
+  duration_ms: 117.07752
+  type: 'test'
+  ...
+# Subtest: a request that reaches no front is a transport error naming it, not a swallowed one
+ok 19 - a request that reaches no front is a transport error naming it, not a swallowed one
+  ---
+  duration_ms: 7.662617
+  type: 'test'
+  ...
+# Subtest: an answer that is not the contract's is a wire error naming the field, never a default
+ok 20 - an answer that is not the contract's is a wire error naming the field, never a default
+  ---
+  duration_ms: 17.789964
+  type: 'test'
+  ...
+# Subtest: the SDK's proofs are the jowgik command's byte for byte: a read, an outcome, a second factor and a platform request
+ok 21 - the SDK's proofs are the jowgik command's byte for byte: a read, an outcome, a second factor and a platform request
+  ---
+  duration_ms: 107.668692
+  type: 'test'
+  ...
+# Subtest: the platform: a developer starts, a product is made with its three walls, a developer joins; a forged portal proof is refused JG411
+ok 22 - the platform: a developer starts, a product is made with its three walls, a developer joins; a forged portal proof is refused JG411
+  ---
+  duration_ms: 561.518685
+  type: 'test'
+  ...
+# Subtest: an id is a uuid version 7: issued ones parse, other versions and text are refused
+ok 23 - an id is a uuid version 7: issued ones parse, other versions and text are refused
+  ---
+  duration_ms: 1.089009
+  type: 'test'
+  ...
+# Subtest: an issued id holds the time it was issued at, in microseconds
+ok 24 - an issued id holds the time it was issued at, in microseconds
+  ---
+  duration_ms: 0.238106
+  type: 'test'
+  ...
+# Subtest: each operation has its own action id, derived from its number alone
+ok 25 - each operation has its own action id, derived from its number alone
+  ---
+  duration_ms: 0.204246
+  type: 'test'
+  ...
+# Subtest: a leaf is the sha256 of its domain's tag then each field as its tag and bytes
+ok 26 - a leaf is the sha256 of its domain's tag then each field as its tag and bytes
+  ---
+  duration_ms: 0.825294
+  type: 'test'
+  ...
+# Subtest: a key is Ed25519 made by WebCrypto: its signature verifies under its public half only, by Node's own verifier
+ok 27 - a key is Ed25519 made by WebCrypto: its signature verifies under its public half only, by Node's own verifier
+  ---
+  duration_ms: 32.017557
+  type: 'test'
+  ...
+# Subtest: a key never shows its secret: not as JSON, not inspected
+ok 28 - a key never shows its secret: not as JSON, not inspected
+  ---
+  duration_ms: 0.873385
+  type: 'test'
+  ...
+# Subtest: a key file is the jowgik command's form, written with mode 0600, and a new one never over another
+ok 29 - a key file is the jowgik command's form, written with mode 0600, and a new one never over another
+  ---
+  duration_ms: 2.237038
+  type: 'test'
+  ...
+# Subtest: a command calls exactly one operation: none and several are refused by name
+ok 30 - a command calls exactly one operation: none and several are refused by name
+  ---
+  duration_ms: 0.534447
+  type: 'test'
+  ...
+# Subtest: a command's hash covers every field: a change of any one is a change of the hash
+ok 31 - a command's hash covers every field: a change of any one is a change of the hash
+  ---
+  duration_ms: 1.099121
+  type: 'test'
+  ...
+# Subtest: a signed command's bytes hold its claim whole, and the proof is over its hash
+ok 32 - a signed command's bytes hold its claim whole, and the proof is over its hash
+  ---
+  duration_ms: 2.859388
+  type: 'test'
+  ...
+# Subtest: the SDK's only runtime dependencies are the two audited Ed25519 and sha256 libraries, pinned exactly, with its lockfile
+ok 33 - the SDK's only runtime dependencies are the two audited Ed25519 and sha256 libraries, pinned exactly, with its lockfile
+  ---
+  duration_ms: 0.398264
+  type: 'test'
+  ...
+# Subtest: a kind's rules, an operation's guards and a mod's body are the bytes the engine writes for the same inputs
+ok 34 - a kind's rules, an operation's guards and a mod's body are the bytes the engine writes for the same inputs
+  ---
+  duration_ms: 2.709059
+  type: 'test'
+  ...
+1..34
+# tests 34
+# suites 0
+# pass 34
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4840.125351

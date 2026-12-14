@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sysregister"
+version = "0.1.1"
+license = "MIT"
+description = "The Python SDK over the Jowgik front's routes (ADR 0005): keys read from a secret key text, every request an Ed25519-signed claim, every refusal a typed error."
+requires-python = ">=3.11"
+dependencies = [
+    "cryptography==50.0.2",
+    "httpx==0.29.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sysregister = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+mypy_path = "src"
+files = ["src", "tests", "live"]

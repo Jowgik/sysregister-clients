@@ -1,0 +1,15 @@
+{
+  "name": "python",
+  "version": "1.0.0",
+  "description": "The Python client for SysRegister, the enforced system of record. Python 3.11 or newer.",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

@@ -1,0 +1,9 @@
+scripts/test.sh with JOWGIK_FRONT_TREE = front/read-routes 519916fd: npm test, the SDK against a real front on postgres:17.11, after the engine wrote the bytes (crates/cli/tests/bytes.log)
+# tests 31
+# suites 0
+# pass 31
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+including: "a wall's founding act is the bytes the engine writes for the same wall, key and ids" and "each kind class's stored body is the bytes the engine writes for the same kind" (ok).

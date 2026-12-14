@@ -1,0 +1,21 @@
+cachedir: .pytest_cache
+rootdir: /home/sayednadim/Codespace/jowgik/platform/jowgik-engine/.claude/worktrees/py-surface/sdk/python
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 12 items
+
+tests/test_nodes.py::test_a_node_is_begun_by_one_act_of_the_operation_join_at_the_version_the_wall_holds_in_the_kinds_first_state PASSED [  8%]
+tests/test_nodes.py::test_the_nodes_id_is_the_one_its_wall_transaction_and_position_derive PASSED [ 16%]
+tests/test_nodes.py::test_a_node_may_begin_in_a_state_the_caller_names_and_say_why PASSED [ 25%]
+tests/test_nodes.py::test_a_join_and_a_leave_are_each_one_act_of_their_own_operation PASSED [ 33%]
+tests/test_nodes.py::test_the_members_now_are_the_current_rows_of_the_node_and_no_role_is_written PASSED [ 41%]
+tests/test_nodes.py::test_the_members_by_kind_are_asked_of_each_member_kind_the_file_names_for_the_node_kind PASSED [ 50%]
+tests/test_nodes.py::test_a_kind_the_wall_holds_as_no_membership_is_not_begun_and_no_act_is_sent PASSED [ 58%]
+tests/test_nodes.py::test_a_client_without_definitions_or_a_kind_that_is_no_membership_is_refused_before_any_request PASSED [ 66%]
+tests/test_nodes.py::test_the_engines_refusal_of_a_unit_of_a_kind_the_node_does_not_name_is_its_own_code PASSED [ 75%]
+tests/test_membership.py::test_a_kinds_member_kinds_are_read_by_name_in_the_files_order PASSED [ 83%]
+tests/test_membership.py::test_a_node_begun_a_join_and_a_leave_are_each_one_part_of_one_body PASSED [ 91%]
+tests/test_membership.py::test_a_membership_holds_no_role PASSED         [100%]
+
+============================== 12 passed in 0.08s ==============================
+Success: no issues found in 65 source files

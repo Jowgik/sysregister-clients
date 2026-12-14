@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: sysregister
+Version: 0.1.1
+Summary: The Python SDK over the Jowgik front's routes (ADR 0005): keys read from a secret key text, every request an Ed25519-signed claim, every refusal a typed error.
+License-Expression: MIT
+Requires-Python: >=3.11
+License-File: LICENSE
+Requires-Dist: cryptography==50.0.2
+Requires-Dist: httpx==0.29.0
+Provides-Extra: dev
+Requires-Dist: mypy==2.4.1; extra == "dev"
+Requires-Dist: pytest==9.2.0; extra == "dev"
+Dynamic: license-file

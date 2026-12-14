@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "test/env.ts", "test/bytes.test.ts", "test/creation.test.ts", "test/rules.test.ts"]
+}
