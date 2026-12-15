@@ -63,11 +63,11 @@ class ActHost(Protocol):
 
     def definitions(self) -> Defined | None: ...
 
-    def write_written(self, written: Written) -> Applied: ...
+    def write_written(self, written: Written, idempotency_key: str | None = None) -> Applied: ...
 
     def started_in(self, kind: str, transaction: Id) -> tuple[Id, ...]: ...
 
-    def send_moves(self, reason: str, moves: Sequence[Move]) -> Applied: ...
+    def send_moves(self, reason: str, moves: Sequence[Move], idempotency_key: str | None = None) -> Applied: ...
 
 
 @dataclass(frozen=True)
@@ -81,13 +81,13 @@ class StartAct:
         """The act with one more unit of `kind` started stating `facts`."""
         return StartAct(self.host, (*self.parts, (kind, facts)))
 
-    def send(self, reason: str | None = None) -> StartedUnits:
+    def send(self, reason: str | None = None, idempotency_key: str | None = None) -> StartedUnits:
         """Sends the act; its units are read back from the kinds' units by the transaction that made them, in the order the parts asked."""
         if not self.parts:
             raise ActEmpty("starts")
         body = empty_body(f"starts {len(self.parts)} units" if reason is None else reason)
         body["starts"] = [start_part(kind, facts, self.host.definitions()) for kind, facts in self.parts]
-        applied = self.host.write_written(Written(print_body(body), Operation.START))
+        applied = self.host.write_written(Written(print_body(body), Operation.START), idempotency_key)
         found: dict[str, tuple[Id, ...]] = {}
         taken: dict[str, int] = {}
         units: list[Id] = []
@@ -114,7 +114,7 @@ class ChangeAct:
         """The act with one more unit stating `facts`; `expect` is the version of the unit the caller read."""
         return ChangeAct(self.host, (*self.parts, (unit, facts, expect)))
 
-    def send(self, reason: str | None = None) -> Applied:
+    def send(self, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """Sends the act: every change applied, or the engine's refusal of the whole."""
         if not self.parts:
             raise ActEmpty("changes")
@@ -122,7 +122,7 @@ class ChangeAct:
         defined = self.host.definitions()
         body["changes"] = [change_part(unit, facts, defined) for unit, facts, _ in self.parts]
         body["reads"] = [read_part(unit, expect) for unit, _, expect in self.parts if expect is not None]
-        return self.host.write_written(Written(print_body(body), Operation.STATE))
+        return self.host.write_written(Written(print_body(body), Operation.STATE), idempotency_key)
 
 
 @dataclass(frozen=True)
@@ -136,14 +136,14 @@ class RetractAct:
         """The act with one more unit taking back `facts`, each by name with the value taken back."""
         return RetractAct(self.host, (*self.parts, (unit, facts)))
 
-    def send(self, reason: str | None = None) -> Applied:
+    def send(self, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """Sends the act: every fact taken back, or the engine's refusal of the whole."""
         if not self.parts:
             raise ActEmpty("retracts")
         body = empty_body(f"takes back facts of {len(self.parts)} units" if reason is None else reason)
         defined = self.host.definitions()
         body["changes"] = [change_part(unit, facts, defined, "retract") for unit, facts in self.parts]
-        return self.host.write_written(Written(print_body(body), Operation.RETRACT))
+        return self.host.write_written(Written(print_body(body), Operation.RETRACT), idempotency_key)
 
 
 def _link(member: Id, node: Id) -> dict[str, object]:
@@ -161,13 +161,13 @@ class JoinAct:
         """The act with `member` also joining `node`."""
         return JoinAct(self.host, (*self.parts, (member, node)))
 
-    def send(self, reason: str | None = None) -> Applied:
+    def send(self, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """Sends the act: every join applied, or the engine's refusal of the whole."""
         if not self.parts:
             raise ActEmpty("joins")
         body = empty_body(f"joins {len(self.parts)} members" if reason is None else reason)
         body["joins"] = [_link(member, node) for member, node in self.parts]
-        return self.host.write_written(Written(print_body(body), Operation.JOIN))
+        return self.host.write_written(Written(print_body(body), Operation.JOIN), idempotency_key)
 
 
 @dataclass(frozen=True)
@@ -181,13 +181,13 @@ class LeaveAct:
         """The act with `member` also leaving `node`."""
         return LeaveAct(self.host, (*self.parts, (member, node)))
 
-    def send(self, reason: str | None = None) -> Applied:
+    def send(self, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """Sends the act: every leave applied, or the engine's refusal of the whole."""
         if not self.parts:
             raise ActEmpty("leaves")
         body = empty_body(f"takes {len(self.parts)} members out" if reason is None else reason)
         body["leaves"] = [_link(member, node) for member, node in self.parts]
-        return self.host.write_written(Written(print_body(body), Operation.LEAVE))
+        return self.host.write_written(Written(print_body(body), Operation.LEAVE), idempotency_key)
 
 
 @dataclass(frozen=True)
@@ -201,12 +201,12 @@ class TransferAct:
         """The act with one more move."""
         return TransferAct(self.host, (*self.parts, move))
 
-    def send(self, reason: str | None = None) -> Applied:
+    def send(self, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """Sends the act as a signed command (a body cannot carry a move, JG414): every move applied, or the engine's refusal of the whole."""
         if not self.parts:
             raise ActEmpty("transfers")
         said = f"moves value in {len(self.parts)} move{'' if len(self.parts) == 1 else 's'}" if reason is None else reason
-        return self.host.send_moves(said, self.parts)
+        return self.host.send_moves(said, self.parts, idempotency_key)
 
 
 class Acts:

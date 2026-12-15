@@ -376,9 +376,12 @@ class SignedCommand:
     operation: Operation
 
 
-def sign_command(signer: Signer, content: Content) -> SignedCommand:
-    """The command `content` names, signed by `signer` over its hash, naming the action of the one operation it calls."""
-    return sign_command_under(signer, content, issue_id())
+def sign_command(signer: Signer, content: Content, idempotency_key: str | None = None) -> SignedCommand:
+    """The command `content` names, signed by `signer` over its hash, naming the action of the one operation it calls. With `idempotency_key`, the claim carries it as its custom key: a retry with the same key and the same command answers its recorded outcome."""
+    claim = issue_id()
+    operation = called(content)
+    received = signer.prove_command_under(claim, command_hash(content), action_of(operation)) if idempotency_key is None else signer.prove_command_keyed(claim, command_hash(content), action_of(operation), idempotency_key)
+    return SignedCommand(encode(content, received), content.transaction, operation)
 
 
 def sign_command_under(signer: Signer, content: Content, claim: Id) -> SignedCommand:

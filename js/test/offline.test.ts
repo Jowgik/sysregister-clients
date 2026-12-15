@@ -232,8 +232,8 @@ test("the SDK's only runtime dependencies are the two audited Ed25519 and sha256
   assert.ok(existsSync(join(import.meta.dirname, "..", "..", "package-lock.json")));
 });
 
-test("contract version 10: the number of the version, and the numbers the heads and declaring reads ask by", () => {
-  assert.equal(CONTRACT_VERSION, 10);
+test("contract version 11: the number of the version, and the numbers the heads and declaring reads ask by", () => {
+  assert.equal(CONTRACT_VERSION, 11);
   assert.equal(Asked.Heads, 8);
   assert.equal(Asked.Declaring, 9);
   assert.deepEqual(

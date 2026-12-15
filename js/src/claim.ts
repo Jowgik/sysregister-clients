@@ -97,6 +97,11 @@ export class Signer {
 
   /** The same proof under the claim id `id`, which is also its custom key. */
   proveCommandUnder(id: Id, hash: Uint8Array, action: Id): Received {
-    return signClaim(this.key, this.place.keyId, { organization: this.place.organization, id, origin: this.place.origin, agent: this.place.agent, action, payload: hash, custom: { case: "key", text: id } });
+    return this.proveCommandKeyed(id, hash, action, id);
+  }
+
+  /** The proof of a command under the caller's custom key (its idempotency key): a claim id issued now, and the custom key `key`, so a retry with the same key and the same ask answers its recorded outcome. */
+  proveCommandKeyed(id: Id, hash: Uint8Array, action: Id, key: string): Received {
+    return signClaim(this.key, this.place.keyId, { organization: this.place.organization, id, origin: this.place.origin, agent: this.place.agent, action, payload: hash, custom: { case: "key", text: key } });
   }
 }

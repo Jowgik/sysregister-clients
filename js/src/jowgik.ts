@@ -51,9 +51,10 @@ export interface SregOptions {
   readonly coldStartMs?: number;
 }
 
-/** The reason an act is signed with. A call that gives none states what it does, in words of the call itself. */
+/** The reason an act is signed with, and its idempotency key. A call that gives no reason states what it does, in words of the call itself; a retry with the same idempotency key and the same act is answered with the recorded outcome. */
 export interface Why {
   readonly reason?: string;
+  readonly idempotencyKey?: string;
 }
 
 /** The deploy the key's environment is not the one asked. */
@@ -140,31 +141,31 @@ export class Sreg implements NodeHost, ActHost {
   }
 
   /** The act that moves `moves`, one signed command: every move applied, or the engine's refusal of the whole. */
-  async sendMoves(reason: string, moves: readonly Move[]): Promise<Applied> {
+  async sendMoves(reason: string, moves: readonly Move[], idempotencyKey?: string): Promise<Applied> {
     const { signer, project } = await this.#signer();
-    return this.#front.act(signer.place.organization, signCommand(signer, entryContent(reason, project, moves)));
+    return this.#front.act(signer.place.organization, signCommand(signer, entryContent(reason, project, moves), idempotencyKey));
   }
 
   /** The act that begins a node of the membership kind `kind` at the version the wall holds, signed here and applied. */
-  async beginNode(reason: string, kind: string, stateFact: string, state: string, first: Id, others: readonly Id[]): Promise<BegunNode> {
+  async beginNode(reason: string, kind: string, stateFact: string, state: string, first: Id, others: readonly Id[], idempotencyKey?: string): Promise<BegunNode> {
     const { signer, project } = await this.#signer();
     const held = (await this.#front.kinds(signer)).kinds.find((each) => each.name === kind && each.className === "membership");
     if (held === undefined) {
       throw new NodeKindNotHeld(kind);
     }
     const body = beginNodeBody(project, reason, { name: kind, version: held.version }, stateFact, state, { unit: first }, others.map((each) => ({ unit: each })));
-    const applied = await beginNode(this.#front, signer, body);
+    const applied = await beginNode(this.#front, signer, body, idempotencyKey);
     return { ...applied, node: begunNodeId(signer.place.organization, applied.transaction, 0) };
   }
 
   /** The act that joins `member` to `node`, signed here and applied. */
-  async joinNode(reason: string, member: Id, node: Id): Promise<Applied> {
-    return writeLink(this.#front, (await this.#signer()).signer, joinBody(reason, { unit: member }, node));
+  async joinNode(reason: string, member: Id, node: Id, idempotencyKey?: string): Promise<Applied> {
+    return writeLink(this.#front, (await this.#signer()).signer, joinBody(reason, { unit: member }, node), idempotencyKey);
   }
 
   /** The act that takes `member` out of `node`, signed here and applied. */
-  async leaveNode(reason: string, member: Id, node: Id): Promise<Applied> {
-    return writeLink(this.#front, (await this.#signer()).signer, leaveBody(reason, { unit: member }, node));
+  async leaveNode(reason: string, member: Id, node: Id, idempotencyKey?: string): Promise<Applied> {
+    return writeLink(this.#front, (await this.#signer()).signer, leaveBody(reason, { unit: member }, node), idempotencyKey);
   }
 
   /** The members of `node` now. */
@@ -207,11 +208,11 @@ export class Sreg implements NodeHost, ActHost {
     return { signer: placed.environment, project: placed.place.project.wall };
   }
 
-  /** The act `written` stands for, translated by the front, signed here and applied. */
-  async write(written: WrittenBody): Promise<Applied> {
+  /** The act `written` stands for, translated by the front, signed here and applied, under `idempotencyKey` when given. */
+  async write(written: WrittenBody, idempotencyKey?: string): Promise<Applied> {
     const { signer, project } = await this.#signer();
     const translated = await this.#front.translate(signer, project, written.text);
-    return this.#front.actText(signer, translated.body, written.operation);
+    return this.#front.actText(signer, translated.body, written.operation, idempotencyKey);
   }
 
   /**
@@ -231,7 +232,7 @@ export class Sreg implements NodeHost, ActHost {
     }
     const reason = why.reason === undefined ? `calls ${operation}` : why.reason;
     const content = callContent(reason, callOf(defined, held.version, given));
-    return this.#front.act(signer.place.organization, signCommand(signer, content));
+    return this.#front.act(signer.place.organization, signCommand(signer, content, why.idempotencyKey));
   }
 
   /** The unit the transaction `transaction` started in `kind`. */
@@ -384,7 +385,7 @@ export class KindClient {
   /** Starts a unit of the kind stating `facts` by name; its id is read back from the kind's units by the transaction that made it. */
   async start(facts: { readonly [name: string]: FactInput }, why: Why = {}): Promise<StartedUnit> {
     const reason = why.reason === undefined ? `starts a ${this.name}` : why.reason;
-    const applied = await this.db.write(startBody(reason, this.name, facts, this.db.definitions()));
+    const applied = await this.db.write(startBody(reason, this.name, facts, this.db.definitions()), why.idempotencyKey);
     const unit = await this.db.started(this.name, applied.transaction);
     if (unit === null) {
       throw new UnitOfTransactionNotFound(this.name, applied.transaction);
@@ -395,7 +396,7 @@ export class KindClient {
   /** States `facts` of the unit by name. With `expect`, the version of the unit the caller read (`versionOf`): the engine refuses the act JG1390, writing nothing, when the unit has moved past it. */
   async change(unit: Id, facts: { readonly [name: string]: FactInput }, why: ChangeOptions = {}): Promise<Applied> {
     const reason = why.reason === undefined ? `changes a ${this.name}` : why.reason;
-    return this.db.write(changeBody(reason, unit, facts, this.db.definitions(), why.expect === undefined ? null : why.expect));
+    return this.db.write(changeBody(reason, unit, facts, this.db.definitions(), why.expect === undefined ? null : why.expect), why.idempotencyKey);
   }
 
   /** The latest version of the unit now, to name as `expect` in a change. */

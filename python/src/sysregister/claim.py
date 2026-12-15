@@ -121,6 +121,10 @@ class Signer:
 
     def prove_command_under(self, claim_id: Id, payload: bytes, action: Id) -> Received:
         """The same proof under the claim id `claim_id`, which is also its custom key."""
+        return self.prove_command_keyed(claim_id, payload, action, claim_id)
+
+    def prove_command_keyed(self, claim_id: Id, payload: bytes, action: Id, key: str) -> Received:
+        """The proof of a command under the caller's custom key (its idempotency key): the claim id `claim_id` and the custom key `key`, so a retry with the same key and the same ask answers its recorded outcome."""
         place = self.place
-        claim = Claim(place.organization, claim_id, place.origin, place.agent, action, payload, CustomKey(claim_id))
+        claim = Claim(place.organization, claim_id, place.origin, place.agent, action, payload, CustomKey(key))
         return sign_claim(self.key, place.key_id, claim)

@@ -8,7 +8,7 @@ import { Domain, field, leaf } from "./leaf.js";
 import { toBase64 } from "./octets.js";
 
 /** The version of the routes' contract this SDK is written against (crates/front/src/lib.rs `CONTRACT_VERSION`). */
-export const CONTRACT_VERSION = 10;
+export const CONTRACT_VERSION = 11;
 
 /** The header a read or a platform request carries its proof in. */
 export const PROOF_HEADER = "jowgik-proof";
@@ -112,7 +112,7 @@ export function requestHash(method: string, target: string, body: Uint8Array): U
   return leaf(Domain.Command, [field.text(PLATFORM_TAG), field.text(method), field.text(target), field.bytes(body)]);
 }
 
-/** A read's proof on the wire: the claim's ids, the key and the signature (`ProofBody`). Its wall is the path's. */
+/** A read's or an act's proof on the wire: the claim's ids, the key, the signature and the claim's custom key when it names one (`ProofBody`). Its wall is the path's. */
 export interface ProofBody {
   readonly id: string;
   readonly origin: string;
@@ -120,10 +120,11 @@ export interface ProofBody {
   readonly action: string;
   readonly key: string;
   readonly signature: string;
+  readonly custom?: string;
 }
 
 export function proofBody(received: Received): ProofBody {
-  return {
+  const base: ProofBody = {
     id: received.claim.id,
     origin: received.claim.origin,
     agent: received.claim.agent,
@@ -131,6 +132,10 @@ export function proofBody(received: Received): ProofBody {
     key: received.key,
     signature: toBase64(received.signature),
   };
+  if (received.claim.custom.case === "key") {
+    return { ...base, custom: received.claim.custom.text };
+  }
+  return base;
 }
 
 /** A wall's first key on the wire: its origin, id, agent and public bytes (`KeyBody`). */

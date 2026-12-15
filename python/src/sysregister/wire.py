@@ -10,7 +10,7 @@ from enum import IntEnum
 from typing import Literal
 from urllib.parse import quote
 
-from .claim import Received
+from .claim import CustomKey, Received
 from .ids import Id
 from .leaf import Domain, f_bytes, f_id, f_int, f_text, leaf
 from .octets import to_base64
@@ -122,8 +122,8 @@ def query_value(text: str) -> str:
 
 
 def proof_body(received: Received) -> dict[str, str]:
-    """A read's proof on the wire: the claim's ids, the key and the signature (`ProofBody`). Its wall is the path's."""
-    return {
+    """A read's or an act's proof on the wire: the claim's ids, the key, the signature and the claim's custom key when it names one (`ProofBody`). Its wall is the path's."""
+    body = {
         "id": received.claim.id,
         "origin": received.claim.origin,
         "agent": received.claim.agent,
@@ -131,3 +131,6 @@ def proof_body(received: Received) -> dict[str, str]:
         "key": received.key,
         "signature": to_base64(received.signature),
     }
+    if isinstance(received.claim.custom, CustomKey):
+        body["custom"] = received.claim.custom.text
+    return body

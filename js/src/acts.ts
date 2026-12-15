@@ -46,9 +46,9 @@ export interface StartedUnits {
 /** What the builders ask of the developer's client. */
 export interface ActHost {
   definitions(): Defined | null;
-  write(written: WrittenBody): Promise<Applied>;
+  write(written: WrittenBody, idempotencyKey?: string): Promise<Applied>;
   startedIn(kind: string, transaction: Id): Promise<readonly Id[]>;
-  sendMoves(reason: string, moves: readonly Move[]): Promise<Applied>;
+  sendMoves(reason: string, moves: readonly Move[], idempotencyKey?: string): Promise<Applied>;
 }
 
 /** An act that starts units, each of a kind with its facts by name. */
@@ -61,7 +61,7 @@ export class StartAct {
   }
 
   /** Sends the act; its units are read back from the kinds' units by the transaction that made them, in the order the parts asked. */
-  async send(reason?: string): Promise<StartedUnits> {
+  async send(reason?: string, idempotencyKey?: string): Promise<StartedUnits> {
     if (this.parts.length === 0) {
       throw new ActEmpty("starts");
     }
@@ -71,7 +71,7 @@ export class StartAct {
       starts: this.parts.map((each) => ({ kind: each.kind, facts: namedFacts(each.facts, defined) })),
       changes: [],
     };
-    const applied = await this.host.write({ text: namedBodyText(body), operation: Operation.Start });
+    const applied = await this.host.write({ text: namedBodyText(body), operation: Operation.Start }, idempotencyKey);
     const found = new Map<string, readonly Id[]>();
     const taken = new Map<string, number>();
     const units: Id[] = [];
@@ -110,7 +110,7 @@ export class ChangeAct {
   }
 
   /** Sends the act: every change applied, or the engine's refusal of the whole. */
-  async send(reason?: string): Promise<Applied> {
+  async send(reason?: string, idempotencyKey?: string): Promise<Applied> {
     if (this.parts.length === 0) {
       throw new ActEmpty("changes");
     }
@@ -127,7 +127,7 @@ export class ChangeAct {
       changes: this.parts.map((each) => ({ target: { unit: each.unit }, facts: namedFacts(each.facts, defined) })),
       reads,
     };
-    return this.host.write({ text: namedBodyText(body), operation: Operation.State });
+    return this.host.write({ text: namedBodyText(body), operation: Operation.State }, idempotencyKey);
   }
 }
 
@@ -141,7 +141,7 @@ export class RetractAct {
   }
 
   /** Sends the act: every fact taken back, or the engine's refusal of the whole. */
-  async send(reason?: string): Promise<Applied> {
+  async send(reason?: string, idempotencyKey?: string): Promise<Applied> {
     if (this.parts.length === 0) {
       throw new ActEmpty("retracts");
     }
@@ -151,7 +151,7 @@ export class RetractAct {
       starts: [],
       changes: this.parts.map((each) => ({ target: { unit: each.unit }, facts: namedFacts(each.facts, defined, "retract") })),
     };
-    return this.host.write({ text: namedBodyText(body), operation: Operation.Retract });
+    return this.host.write({ text: namedBodyText(body), operation: Operation.Retract }, idempotencyKey);
   }
 }
 
@@ -165,7 +165,7 @@ export class JoinAct {
   }
 
   /** Sends the act: every join applied, or the engine's refusal of the whole. */
-  async send(reason?: string): Promise<Applied> {
+  async send(reason?: string, idempotencyKey?: string): Promise<Applied> {
     if (this.parts.length === 0) {
       throw new ActEmpty("joins");
     }
@@ -175,7 +175,7 @@ export class JoinAct {
       starts: [],
       changes: [],
     };
-    return this.host.write({ text: namedBodyText(body), operation: Operation.Join });
+    return this.host.write({ text: namedBodyText(body), operation: Operation.Join }, idempotencyKey);
   }
 }
 
@@ -189,7 +189,7 @@ export class LeaveAct {
   }
 
   /** Sends the act: every leave applied, or the engine's refusal of the whole. */
-  async send(reason?: string): Promise<Applied> {
+  async send(reason?: string, idempotencyKey?: string): Promise<Applied> {
     if (this.parts.length === 0) {
       throw new ActEmpty("leaves");
     }
@@ -199,7 +199,7 @@ export class LeaveAct {
       starts: [],
       changes: [],
     };
-    return this.host.write({ text: namedBodyText(body), operation: Operation.Leave });
+    return this.host.write({ text: namedBodyText(body), operation: Operation.Leave }, idempotencyKey);
   }
 }
 
@@ -213,12 +213,12 @@ export class TransferAct {
   }
 
   /** Sends the act as a signed command (a body cannot carry a move, JG414): every move applied, or the engine's refusal of the whole. */
-  async send(reason?: string): Promise<Applied> {
+  async send(reason?: string, idempotencyKey?: string): Promise<Applied> {
     if (this.parts.length === 0) {
       throw new ActEmpty("transfers");
     }
     const said = reason === undefined ? `moves value in ${this.parts.length} move${this.parts.length === 1 ? "" : "s"}` : reason;
-    return this.host.sendMoves(said, this.parts);
+    return this.host.sendMoves(said, this.parts, idempotencyKey);
   }
 }
 

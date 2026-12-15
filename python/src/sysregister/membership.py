@@ -89,14 +89,14 @@ def leave_body(reason: str, member: Id, node: Id) -> dict[str, object]:
     return body
 
 
-def begin_node(front: Front, signer: Signer, body: dict[str, object]) -> Applied:
+def begin_node(front: Front, signer: Signer, body: dict[str, object], idempotency_key: str | None = None) -> Applied:
     """Begins a node: one act, the operation join."""
-    return front.act_text(signer, print_body(body), Operation.JOIN)
+    return front.act_text(signer, print_body(body), Operation.JOIN, idempotency_key)
 
 
-def write_link(front: Front, signer: Signer, body: dict[str, object], operation: Operation) -> Applied:
+def write_link(front: Front, signer: Signer, body: dict[str, object], operation: Operation, idempotency_key: str | None = None) -> Applied:
     """A join or a leave: one act of `operation`, join or leave."""
-    return front.act_text(signer, print_body(body), operation)
+    return front.act_text(signer, print_body(body), operation, idempotency_key)
 
 
 def current_members(front: Front, signer: Signer, node: Id) -> list[Id]:

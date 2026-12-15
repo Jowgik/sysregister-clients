@@ -171,23 +171,23 @@ class Sreg:
         """The membership kind named `name`: its nodes are begun, joined, left and read by the units that are their members."""
         return NodeClient(self, name)
 
-    def begin_node(self, reason: str, kind: str, state_fact: str, state: str, first: Id, others: Sequence[Id]) -> BegunNode:
+    def begin_node(self, reason: str, kind: str, state_fact: str, state: str, first: Id, others: Sequence[Id], idempotency_key: str | None = None) -> BegunNode:
         """The act that begins a node of the membership kind `kind` at the version the wall holds, signed here and applied."""
         signer = self._wall_signer()
         version = self._front.kind_version(signer, kind, "membership")
         if version is None:
             raise NodeKindNotHeld(kind)
         body = begin_node_body(self.place().project.wall, reason, NodeKind(kind, version), state_fact, state, first, list(others))
-        applied = begin_node(self._front, signer, body)
+        applied = begin_node(self._front, signer, body, idempotency_key)
         return BegunNode(begun_node_id(signer.place.organization, applied.transaction, 0), applied.transaction, applied.time)
 
-    def join_node(self, reason: str, member: Id, node: Id) -> Applied:
+    def join_node(self, reason: str, member: Id, node: Id, idempotency_key: str | None = None) -> Applied:
         """The act that joins `member` to `node`, signed here and applied."""
-        return write_link(self._front, self._wall_signer(), join_body(reason, member, node), Operation.JOIN)
+        return write_link(self._front, self._wall_signer(), join_body(reason, member, node), Operation.JOIN, idempotency_key)
 
-    def leave_node(self, reason: str, member: Id, node: Id) -> Applied:
+    def leave_node(self, reason: str, member: Id, node: Id, idempotency_key: str | None = None) -> Applied:
         """The act that takes `member` out of `node`, signed here and applied."""
-        return write_link(self._front, self._wall_signer(), leave_body(reason, member, node), Operation.LEAVE)
+        return write_link(self._front, self._wall_signer(), leave_body(reason, member, node), Operation.LEAVE, idempotency_key)
 
     def node_members(self, node: Id) -> tuple[Id, ...]:
         """The members of `node` now."""
@@ -217,7 +217,7 @@ class Sreg:
         """The definitions the client types values by, when it holds them."""
         return self._defined
 
-    def call(self, operation: str, given: OperationArguments, reason: str | None = None) -> Applied:
+    def call(self, operation: str, given: OperationArguments, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """Calls the operation kind `operation` of the definitions the client holds, giving each parameter its value (a fact's value, or an
         existing unit's id for a unit parameter).
 
@@ -232,7 +232,7 @@ class Sreg:
         if version is None:
             raise OperationNotHeld(operation)
         said = f"calls {operation}" if reason is None else reason
-        command = sign_command(signer, call_content(said, call_of(defined, version, given)))
+        command = sign_command(signer, call_content(said, call_of(defined, version, given)), idempotency_key)
         return self._front.act(signer.place.organization, command)
 
     def started(self, kind: str, transaction: Id) -> ListedUnit | None:
@@ -243,28 +243,28 @@ class Sreg:
                 return ListedUnit(each.unit, each.version, each.transaction, ())
         return None
 
-    def write_body(self, reason: str, kind: str, facts: Mapping[str, FactInput]) -> Applied:
-        """The act that starts a unit of `kind`, translated by the front, signed here and applied."""
-        return self.write_written(start_body(reason, kind, facts, self._defined))
+    def write_body(self, reason: str, kind: str, facts: Mapping[str, FactInput], idempotency_key: str | None = None) -> Applied:
+        """The act that starts a unit of `kind`, translated by the front, signed here and applied, under `idempotency_key` when given."""
+        return self.write_written(start_body(reason, kind, facts, self._defined), idempotency_key)
 
-    def write_change(self, reason: str, unit: Id, facts: Mapping[str, FactInput], expect: int | None = None) -> Applied:
+    def write_change(self, reason: str, unit: Id, facts: Mapping[str, FactInput], expect: int | None = None, idempotency_key: str | None = None) -> Applied:
         """The act that states `facts` of `unit`, translated by the front, signed here and applied; with `expect`, only if the unit is still at that version."""
-        return self.write_written(change_body(reason, unit, facts, self._defined, expect))
+        return self.write_written(change_body(reason, unit, facts, self._defined, expect), idempotency_key)
 
-    def write_written(self, written: Written) -> Applied:
-        """The act whose body is `written`, translated by the front, signed here under its one operation and applied."""
+    def write_written(self, written: Written, idempotency_key: str | None = None) -> Applied:
+        """The act whose body is `written`, translated by the front, signed here under its one operation and applied, under `idempotency_key` when given."""
         signer = self._wall_signer()
         translated = self._front.translate(signer, self.place().project.wall, written.text)
-        return self._front.act_text(signer, translated.body, written.operation)
+        return self._front.act_text(signer, translated.body, written.operation, idempotency_key)
 
     def started_in(self, kind: str, transaction: Id) -> tuple[Id, ...]:
         """The units of `kind` that the transaction `transaction` started, in the order they were started."""
         return tuple(each.unit for each in self._front.units_of(self._wall_signer(), kind).units if each.transaction == transaction)
 
-    def send_moves(self, reason: str, moves: Sequence[Move]) -> Applied:
+    def send_moves(self, reason: str, moves: Sequence[Move], idempotency_key: str | None = None) -> Applied:
         """The act that moves `moves`, one signed command: every move applied, or the engine's refusal of the whole."""
         signer = self._wall_signer()
-        command = sign_command(signer, entry_content(reason, self.place().project.wall, moves))
+        command = sign_command(signer, entry_content(reason, self.place().project.wall, moves), idempotency_key)
         return self._front.act(signer.place.organization, command)
 
     def acts(self) -> Acts:
@@ -390,18 +390,18 @@ class KindClient:
         self._db = db
         self.name = name
 
-    def start(self, facts: Mapping[str, FactInput], reason: str | None = None) -> StartedUnit:
+    def start(self, facts: Mapping[str, FactInput], reason: str | None = None, idempotency_key: str | None = None) -> StartedUnit:
         """Starts a unit of the kind stating `facts` by name; its id is read back from the kind's units by the transaction that made it."""
-        applied = self._db.write_body(f"starts a {self.name}" if reason is None else reason, self.name, facts)
+        applied = self._db.write_body(f"starts a {self.name}" if reason is None else reason, self.name, facts, idempotency_key)
         unit = self._db.started(self.name, applied.transaction)
         if unit is None:
             raise UnitOfTransactionNotFound(self.name, applied.transaction)
         return StartedUnit(applied.transaction, applied.time, unit.unit)
 
-    def change(self, unit: Id, facts: Mapping[str, FactInput], reason: str | None = None, expect: int | None = None) -> Applied:
+    def change(self, unit: Id, facts: Mapping[str, FactInput], reason: str | None = None, expect: int | None = None, idempotency_key: str | None = None) -> Applied:
         """States `facts` of the unit by name. With `expect`, the version of the unit the caller read (`version_of`): the engine refuses the act
         JG1390, writing nothing, when the unit has moved past it."""
-        return self._db.write_change(f"changes a {self.name}" if reason is None else reason, unit, facts, expect)
+        return self._db.write_change(f"changes a {self.name}" if reason is None else reason, unit, facts, expect, idempotency_key)
 
     def version_of(self, unit: Id) -> int:
         """The latest version of the unit now, to name as `expect` in a change."""

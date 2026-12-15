@@ -63,11 +63,11 @@ class NodeHost(Protocol):
 
     def definitions(self) -> Defined | None: ...
 
-    def begin_node(self, reason: str, kind: str, state_fact: str, state: str, first: Id, others: Sequence[Id]) -> BegunNode: ...
+    def begin_node(self, reason: str, kind: str, state_fact: str, state: str, first: Id, others: Sequence[Id], idempotency_key: str | None = None) -> BegunNode: ...
 
-    def join_node(self, reason: str, member: Id, node: Id) -> Applied: ...
+    def join_node(self, reason: str, member: Id, node: Id, idempotency_key: str | None = None) -> Applied: ...
 
-    def leave_node(self, reason: str, member: Id, node: Id) -> Applied: ...
+    def leave_node(self, reason: str, member: Id, node: Id, idempotency_key: str | None = None) -> Applied: ...
 
     def node_members(self, node: Id) -> tuple[Id, ...]: ...
 
@@ -90,22 +90,22 @@ class NodeClient:
             raise NotAMembershipKind(self.name)
         return found
 
-    def begin(self, first: Id, others: Sequence[Id] = (), state: str | None = None, reason: str | None = None) -> BegunNode:
+    def begin(self, first: Id, others: Sequence[Id] = (), state: str | None = None, reason: str | None = None, idempotency_key: str | None = None) -> BegunNode:
         """Begins a node of the kind: `first` joins as it begins and `others` with it, and it states the kind's state fact as `state`
         (the kind's first state when none is given)."""
         kind = self._kind()
         stated = kind.first if state is None else state
         if kind.state is None or stated is None:
             raise NotAMembershipKind(self.name)
-        return self._db.begin_node(f"begins a {self.name}" if reason is None else reason, self.name, kind.state, stated, first, others)
+        return self._db.begin_node(f"begins a {self.name}" if reason is None else reason, self.name, kind.state, stated, first, others, idempotency_key)
 
-    def join(self, node: Id, member: Id, reason: str | None = None) -> Applied:
+    def join(self, node: Id, member: Id, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """`member` joins `node`."""
-        return self._db.join_node(f"joins a {self.name}" if reason is None else reason, member, node)
+        return self._db.join_node(f"joins a {self.name}" if reason is None else reason, member, node, idempotency_key)
 
-    def leave(self, node: Id, member: Id, reason: str | None = None) -> Applied:
+    def leave(self, node: Id, member: Id, reason: str | None = None, idempotency_key: str | None = None) -> Applied:
         """`member` leaves `node`."""
-        return self._db.leave_node(f"leaves a {self.name}" if reason is None else reason, member, node)
+        return self._db.leave_node(f"leaves a {self.name}" if reason is None else reason, member, node, idempotency_key)
 
     def members(self, node: Id) -> tuple[Id, ...]:
         """The members of `node` now, from the node's rows."""

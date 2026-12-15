@@ -7,7 +7,7 @@ import { Domain, field, leaf } from "./leaf.js";
 import { ProofBody } from "./wire.js";
 
 /** The version of the routes' contract the developer layer is written against (crates/front/src/lib.rs `CONTRACT_VERSION`). */
-export const DEVELOPER_CONTRACT_VERSION = 10;
+export const DEVELOPER_CONTRACT_VERSION = 11;
 
 /** What a read of the developer layer asks, each by its own number in the read's hash (`Asked`, numbered on from `Declaring` = 9; `Place` is the read of where a key signs). */
 export enum DeveloperAsked {

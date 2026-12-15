@@ -15,7 +15,7 @@ from typing import Literal
 import httpx
 
 from .body import body_hash
-from .claim import Claim, NoCustomKey, Signer, sign_claim
+from .claim import Claim, CustomKey, NoCustomKey, Signer, sign_claim
 from .command import Operation, SignedCommand, action_of
 from .deploy import DeployAnswer, deploy_answer_of
 from .errors import (
@@ -261,11 +261,12 @@ class Front:
             environment_wall=environment_wall,
         )
 
-    def act_text(self, signer: Signer, text: str, operation: Operation) -> Applied:
-        """`POST /v1/walls/{wall}/acts` for a body whose exact text is given: its hash signed by `signer` under the action of `operation`."""
+    def act_text(self, signer: Signer, text: str, operation: Operation, idempotency_key: str | None = None) -> Applied:
+        """`POST /v1/walls/{wall}/acts` for a body whose exact text is given: its hash signed by `signer` under the action of `operation`. With `idempotency_key`, the claim carries it as its custom key."""
         digest = body_hash(text)
         place: Place = signer.place
-        claim = Claim(place.organization, issue_id(), place.origin, place.agent, action_of(operation), digest, NoCustomKey())
+        custom = NoCustomKey() if idempotency_key is None else CustomKey(idempotency_key)
+        claim = Claim(place.organization, issue_id(), place.origin, place.agent, action_of(operation), digest, custom)
         sent = {"body": text, "hash": to_base64(digest), "proof": proof_body(sign_claim(signer.key, place.key_id, claim))}
         return _applied(self._answered(ACTS, path_of(ACTS, {"wall": place.organization}), {}, json.dumps(sent)))
 

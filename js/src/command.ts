@@ -349,9 +349,12 @@ export interface SignedCommand {
   readonly operation: Operation;
 }
 
-/** The command `content` names, signed by `signer` over its hash, naming the action of the one operation it calls. */
-export function signCommand(signer: Signer, content: Content): SignedCommand {
-  return signCommandUnder(signer, content, issueId());
+/** The command `content` names, signed by `signer` over its hash, naming the action of the one operation it calls. With `idempotencyKey`, the claim carries it as its custom key: a retry with the same key and the same command answers its recorded outcome. */
+export function signCommand(signer: Signer, content: Content, idempotencyKey?: string): SignedCommand {
+  const claim = issueId();
+  const operation = called(content);
+  const received = idempotencyKey === undefined ? signer.proveCommandUnder(claim, hash(content), actionOf(operation)) : signer.proveCommandKeyed(claim, hash(content), actionOf(operation), idempotencyKey);
+  return { bytes: encode(content, received), transaction: content.transaction, operation };
 }
 
 /** The same command under the claim id `claim`: its id names when the claim was made, and is the claim's custom key. */

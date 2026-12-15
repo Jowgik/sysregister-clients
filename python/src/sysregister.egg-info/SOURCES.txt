@@ -57,6 +57,7 @@ tests/test_cold_wake.py
 tests/test_define.py
 tests/test_deploy_wait.py
 tests/test_developer.py
+tests/test_idempotency.py
 tests/test_membership.py
 tests/test_money.py
 tests/test_nodes.py

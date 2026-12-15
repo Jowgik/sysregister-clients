@@ -97,13 +97,13 @@ export function leaveBody(reason: string, member: Member, node: Id): DeveloperBo
 }
 
 /** Begins a node: one act, the operation join. */
-export async function beginNode(front: Front, signer: Signer, body: DeveloperBody): Promise<Applied> {
-  return front.actText(signer, JSON.stringify(body), Operation.Join);
+export async function beginNode(front: Front, signer: Signer, body: DeveloperBody, idempotencyKey?: string): Promise<Applied> {
+  return front.actText(signer, JSON.stringify(body), Operation.Join, idempotencyKey);
 }
 
 /** A join or a leave: one act, its one operation read from the body. */
-export async function writeLink(front: Front, signer: Signer, body: DeveloperBody): Promise<Applied> {
-  return front.actBody(signer, body);
+export async function writeLink(front: Front, signer: Signer, body: DeveloperBody, idempotencyKey?: string): Promise<Applied> {
+  return front.actBody(signer, body, idempotencyKey);
 }
 
 /** The units that are members of `node` now, from the node's rows. */
