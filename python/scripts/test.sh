@@ -77,7 +77,7 @@ done
 
 # The head store: a MinIO over plain HTTP (the store speaks HTTP to an http:// endpoint), its bucket made with Object Lock.
 s3user=sdkminio; s3secret=sdkminio-secret; bucket=sdk-heads
-docker run -d --name "$minio" --network host --cpus=2 --memory=1g -e MINIO_ROOT_USER="$s3user" -e MINIO_ROOT_PASSWORD="$s3secret" minio/minio:latest server /data \
+docker run -d --name "$minio" --network host --cpus=2 --memory=1g -e MINIO_ROOT_USER="$s3user" -e MINIO_ROOT_PASSWORD="$s3secret" "${MINIO_IMAGE:-jowgik-minio:built}" server /data \
   --address "127.0.0.1:$s3port" --console-address "127.0.0.1:$s3console" > /dev/null
 ready=no
 for _ in $(seq 1 60); do
@@ -95,16 +95,20 @@ portal_public=$("$cli" keys new --out "$work/portal.json" | publics)
 "$cli" keys new --out "$work/sealer.json" | publics | base64 -d > "$work/sealer.key"
 # The sealer signs with the seed of that same key: the front holds the public half (HEAD_STORE_SEALER_KEY_FILE), the sealer the 32-byte seed.
 python3 -c 'import base64,json,sys; sys.stdout.buffer.write(base64.b64decode(json.load(open(sys.argv[1]))["secret"]))' "$work/sealer.json" > "$work/sealer.seed"
+credential="/work/${work#"$root/"}/head-store.credential"
+printf 'AWS_ENDPOINT_URL=http://127.0.0.1:%s\nAWS_REGION=us-east-1\nAWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' \
+  "$s3port" "$s3user" "$s3secret" > "$work/head-store.credential"
+chmod 600 "$work/head-store.credential"
 
 docker run -d --name "$front" --network host --user "$(id -u):$(id -g)" -v "$root:/work" \
-  -e JOWGIK_FRONT_ADDRESS="127.0.0.1:$frontport" \
-  -e JOWGIK_SANDBOX_URL="postgres://postgres:unit@127.0.0.1:$pgport/sandbox" \
-  -e JOWGIK_LIVE_URL="postgres://postgres:unit@127.0.0.1:$pgport/live" \
-  -e JOWGIK_KEYS_URL="postgres://postgres:unit@127.0.0.1:$pgport/keys" \
-  -e JOWGIK_PORTAL_KEY="$portal_public" \
-  -e AWS_ENDPOINT_URL="http://127.0.0.1:$s3port" -e AWS_REGION=us-east-1 -e AWS_ACCESS_KEY_ID="$s3user" -e AWS_SECRET_ACCESS_KEY="$s3secret" \
+  -e SREG_FRONT_ADDRESS="127.0.0.1:$frontport" \
+  -e SREG_SANDBOX_URL="postgres://postgres:unit@127.0.0.1:$pgport/sandbox" \
+  -e SREG_LIVE_URL="postgres://postgres:unit@127.0.0.1:$pgport/live" \
+  -e SREG_KEYS_URL="postgres://postgres:unit@127.0.0.1:$pgport/keys" \
+  -e SREG_PORTAL_KEY="$portal_public" \
   -e HEAD_STORE_BUCKET="$bucket" -e HEAD_STORE_RETENTION_DAYS=1 -e HEAD_STORE_SEALER_KEY_FILE="/work/${work#"$root/"}/sealer.key" \
-  "$image" /work/target/debug/front > /dev/null
+  -e HEAD_STORE_CREDENTIAL_FILE="$credential" \
+  "$image" /work/target/debug/sreg-front > /dev/null
 ready=no
 for _ in $(seq 1 90); do
   if curl -sf "http://127.0.0.1:$frontport/v1/contract" > /dev/null; then ready=yes; break; fi
@@ -115,13 +119,13 @@ done
 # The sealer: it signs each wall's heads into the head store (a product's walls are founded under the project, and a deploy completes, only
 # once it has signed), as portal-mvp.sh starts it, a pass every second.
 docker run -d --name "$sealer" --network host --user "$(id -u):$(id -g)" -v "$root:/work" \
-  -e JOWGIK_SANDBOX_URL="postgres://postgres:unit@127.0.0.1:$pgport/sandbox" \
-  -e JOWGIK_LIVE_URL="postgres://postgres:unit@127.0.0.1:$pgport/live" \
-  -e JOWGIK_KEYS_URL="postgres://postgres:unit@127.0.0.1:$pgport/keys" \
-  -e AWS_ENDPOINT_URL="http://127.0.0.1:$s3port" -e AWS_REGION=us-east-1 -e AWS_ACCESS_KEY_ID="$s3user" -e AWS_SECRET_ACCESS_KEY="$s3secret" \
+  -e SREG_SANDBOX_URL="postgres://postgres:unit@127.0.0.1:$pgport/sandbox" \
+  -e SREG_LIVE_URL="postgres://postgres:unit@127.0.0.1:$pgport/live" \
+  -e SREG_KEYS_URL="postgres://postgres:unit@127.0.0.1:$pgport/keys" \
   -e HEAD_STORE_BUCKET="$bucket" -e HEAD_STORE_RETENTION_DAYS=1 -e HEAD_STORE_SEALER_SEED_FILE="/work/${work#"$root/"}/sealer.seed" \
-  -e JOWGIK_SEALER_INTERVAL_MS=1000 \
-  "$image" /work/target/debug/jowgik-sealer > /dev/null
+  -e HEAD_STORE_CREDENTIAL_FILE="$credential" \
+  -e SREG_SEALER_INTERVAL_MS=1000 \
+  "$image" /work/target/debug/sreg-sealer > /dev/null
 sleep 2
 [ "$(docker inspect -f '{{.State.Running}}' "$sealer" 2> /dev/null)" = true ] || { docker logs "$sealer"; echo "the sealer stopped at start"; exit 1; }
 

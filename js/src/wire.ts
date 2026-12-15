@@ -67,6 +67,7 @@ export const routes = {
   newKey: { name: "newKey", method: "POST", path: "/v1/platform/products/{product}/keys" },
   keysOf: { name: "keysOf", method: "GET", path: "/v1/platform/products/{product}/keys" },
   endKey: { name: "endKey", method: "POST", path: "/v1/platform/products/{product}/keys/{key}/end" },
+  usage: { name: "usage", method: "GET", path: "/v1/walls/{wall}/usage" },
 } as const satisfies { [name: string]: Route };
 
 /** The path of a route with the ids it names filled in. */
