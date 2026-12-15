@@ -12,7 +12,7 @@ import json
 from .command import Operation
 from .leaf import Domain, f_bytes, f_text, leaf
 
-BODY_TAG = "sysregister.body.hash.1"
+BODY_TAG = "jowgik.body.hash.1"
 
 
 def body_hash(text: str) -> bytes:

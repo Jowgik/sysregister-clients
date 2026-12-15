@@ -12,12 +12,15 @@
 // secret and signs nothing. A refusal is a `SregRefusal` with the engine's code and, when the reply shows them, its cause and the line of
 // the definitions it is on.
 
-import { Applied, Front } from "./client.js";
+import { Applied, Front, Replay, TransactionOutcome } from "./client.js";
 import { Acts, ActHost } from "./acts.js";
+import { Agents, CommandHost, Grants } from "./grants.js";
 import { begunNodeId } from "./creation.js";
 import { beginNode, beginNodeBody, currentMembers, joinBody, leaveBody, membersByKind, MembersByKind, writeLink } from "./membership.js";
 import { Move, entryContent } from "./money.js";
 import { BegunNode, NodeClient, NodeHost, NodeKindNotHeld } from "./nodes.js";
+import { KindDeclaring, SignedHead } from "./anchored.js";
+import { UnitFacts, UnitVersions } from "./reads.js";
 import { Defined, compileDefinitions, kindOf } from "./definitions.js";
 import { DeployActBody, DeployBody, deployHash, Target } from "./developer.js";
 import { AppliedAct, MoveRefused, stepCommand, StepWallForeign } from "./deploy.js";
@@ -134,6 +137,23 @@ export class Sreg implements NodeHost, ActHost {
     return new Acts(this);
   }
 
+  /** Grants on the environment's wall: create a grant and revoke one (ADR 0009). */
+  grants(): Grants {
+    return new Grants(this.#commands());
+  }
+
+  /** Agents on the environment's wall: start a second agent and rotate an agent's key (ADR 0009). */
+  agents(): Agents {
+    return new Agents(this.#commands());
+  }
+
+  #commands(): CommandHost {
+    return {
+      signer: async () => (await this.#signer()).signer,
+      act: (signer, content, idempotencyKey) => this.#front.act(signer.place.organization, signCommand(signer, content, idempotencyKey)),
+    };
+  }
+
   /** The units of `kind` that the transaction `transaction` started, in the order they were started. */
   async startedIn(kind: string, transaction: Id): Promise<readonly Id[]> {
     const units = await this.#front.unitsOf((await this.#signer()).signer, kind);
@@ -144,6 +164,36 @@ export class Sreg implements NodeHost, ActHost {
   async sendMoves(reason: string, moves: readonly Move[], idempotencyKey?: string): Promise<Applied> {
     const { signer, project } = await this.#signer();
     return this.#front.act(signer.place.organization, signCommand(signer, entryContent(reason, project, moves), idempotencyKey));
+  }
+
+  /** The outcome of the transaction `transaction`: applied or refused, with its code, reason, time, trigger, agent and action. */
+  async outcome(transaction: Id): Promise<TransactionOutcome> {
+    return this.#front.outcome((await this.#signer()).signer, transaction);
+  }
+
+  /** Every stored act of the wall run again, each difference named. */
+  async replay(): Promise<Replay> {
+    return this.#front.replay((await this.#signer()).signer);
+  }
+
+  /** The sealer's signed head of the wall at commit `number` (from 1). */
+  async head(number: bigint): Promise<SignedHead> {
+    return this.#front.head((await this.#signer()).signer, number);
+  }
+
+  /** The facts the unit `unit` holds now, by the signed read (`POST /v1/walls/{wall}/reads`): each with its stance and the transaction that stated it; a retraction is a line of its own. */
+  async facts(unit: Id): Promise<UnitFacts> {
+    return this.#front.readFacts((await this.#signer()).signer, unit);
+  }
+
+  /** Every version of the unit `unit`, with its transaction, time and facts. */
+  async versions(unit: Id): Promise<UnitVersions> {
+    return this.#front.unitVersions((await this.#signer()).signer, unit);
+  }
+
+  /** The act of the wall that carried the latest version of the kind `kind` in force, as the wall sealed it. */
+  async declaring(kind: string): Promise<KindDeclaring> {
+    return this.#front.kindDeclaring((await this.#signer()).signer, kind);
   }
 
   /** The act that begins a node of the membership kind `kind` at the version the wall holds, signed here and applied. */

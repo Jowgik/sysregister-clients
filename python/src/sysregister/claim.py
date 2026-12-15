@@ -14,7 +14,7 @@ from .key import OriginKey, Place
 from .leaf import Domain, Field, f_absent, f_id, f_leaf, f_text, leaf
 from .put import Put
 
-MESSAGE_TAG = "sysregister.trigger.proof.3"
+MESSAGE_TAG = "jowgik.trigger.proof.3"
 
 
 @dataclass(frozen=True)

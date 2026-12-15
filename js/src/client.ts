@@ -13,15 +13,26 @@ import { QUERY, queryHash } from "./query.js";
 import { SecretKey } from "./secretkey.js";
 import { causeOf, checkedCode, DefinitionsPlace, SregRefusal, SregTransportError, RefusalCase, RefusalCause } from "./errors.js";
 import { NamedUnit, namedUnitOf, Translated, translatedOf } from "./named.js";
-import { decodeValue, FactValue, Stance, stanceOf } from "./fact.js";
 import { Id, issueId, parseId } from "./id.js";
 import { Fields, Json, parseJson, WireError } from "./json.js";
-import { KindUnits, kindUnitsOf, NodeMembers, nodeMembersOf, UnitVersions, unitVersionsOf, OrganizationKinds, organizationKindsOf } from "./reads.js";
+import {
+  KindUnits,
+  kindUnitsOf,
+  NodeMembers,
+  nodeMembersOf,
+  UnitFacts,
+  unitFactsOf,
+  UnitVersions,
+  unitVersionsOf,
+  OrganizationKinds,
+  organizationKindsOf,
+} from "./reads.js";
 import { fromBase64, toBase64, utf8 } from "./octets.js";
 import {
   ActBody,
   Asked,
   BodyActBody,
+  contractVersionHeld,
   Environment,
   FactoredActBody,
   factorHash,
@@ -60,19 +71,6 @@ export interface Created extends Applied {
 export interface IssuedOrganization {
   readonly organization: Id;
   readonly environment: Environment;
-}
-
-/** A fact a unit holds, as a read shows it: its stance and the transaction that stated it. */
-export interface HeldFact {
-  readonly attribute: Id;
-  readonly value: FactValue;
-  readonly stance: Stance;
-  readonly transaction: Id;
-}
-
-export interface UnitFacts {
-  readonly unit: Id;
-  readonly facts: readonly HeldFact[];
 }
 
 /** A transaction as the record holds it, with the trigger and the agent that made it. `code` is the refusal's code, null for an applied act. */
@@ -255,6 +253,13 @@ export class Front {
     return { version: fields.number("version"), routes: list.map((each) => each.toJson()), proof: fields.object("proof").toJson() };
   }
 
+  /** `GET /v1/contract`, held to the SDK's version: a product serving another version is a `ContractVersionMismatch`. */
+  async checkedContract(): Promise<Contract> {
+    const contract = await this.contract();
+    contractVersionHeld(contract.version);
+    return contract;
+  }
+
   /** `POST /v1/walls`: on the portal's order (its proof over the request, as every platform request's), the engine issues an organization of this environment, which its first agent's creation act names. */
   async issueOrganization(portal: Signer, environment: Environment): Promise<IssuedOrganization> {
     const body: IssueBody = { environment };
@@ -262,9 +267,10 @@ export class Front {
     return { organization: parseId(fields.text("wall")), environment: environmentOf(fields.text("environment")) };
   }
 
-  /** `POST /v1/walls/{wall}/founding`: on the portal's order (its proof over the request, as every platform request's), the organization created with its first key and its creation act. */
-  async createOrganization(portal: Signer, organization: Id, creation: CreationBody): Promise<Created> {
-    const fields = await this.#portal(routes.creation, pathOf(routes.creation, { wall: organization }), portal, JSON.stringify(creation));
+  /** `POST /v1/walls/{wall}/founding`: on the portal's order (its proof over the request, as every platform request's), the organization created with its first key and its creation act. With `environment`, the one `issueOrganization` answered, the body is contract 13's and a front that paused or restarted after the issue still creates it; without it, the body is contract 12's and only the front that issued the organization creates it. */
+  async createOrganization(portal: Signer, organization: Id, creation: CreationBody, environment?: Environment): Promise<Created> {
+    const body: CreationBody = environment === undefined ? creation : { ...creation, environment };
+    const fields = await this.#portal(routes.creation, pathOf(routes.creation, { wall: organization }), portal, JSON.stringify(body));
     return { ...applied(fields), keyName: fields.text("key") };
   }
 
@@ -333,16 +339,7 @@ export class Front {
   async readFacts(signer: Signer, unit: Id): Promise<UnitFacts> {
     const body: ReadBody = { unit, proof: proofBody(signer.proof(readHash(Asked.Facts, unit))) };
     const wall = signer.place.organization;
-    const fields = await this.#answered(routes.reads, pathOf(routes.reads, { wall }), {}, JSON.stringify(body));
-    return {
-      unit: parseId(fields.text("unit")),
-      facts: fields.list("facts").map((each) => ({
-        attribute: parseId(each.text("attribute")),
-        value: decodeValue(each.number("type"), fromBase64(each.text("value"))),
-        stance: stanceOf(each.number("stance")),
-        transaction: parseId(each.text("transaction")),
-      })),
-    };
+    return unitFactsOf(await this.#answered(routes.reads, pathOf(routes.reads, { wall }), {}, JSON.stringify(body)));
   }
 
   /** `GET /v1/walls/{wall}/outcomes/{transaction}`: the transaction's outcome as the record holds it, by a read `signer` signs. */

@@ -27,12 +27,14 @@ from .claim import Signer
 from .client import Applied, Front, Home, PlaceAnswer
 from .acts import Acts
 from .body import Written
-from .command import Operation, sign_command
+from .command import Content, Operation, sign_command
 from .moves import Move, entry_content
 from .operation import OperationArguments, OperationNotDefined, OperationNotHeld, call_content, call_of
 from .definitions import Defined, compile_definitions, kind_of
+from .grants import Agents, Grants
 from .deploy import AppliedAct, MoveRefused, NoDeployRefusal, StepWallForeign, step_command
 from .base import SregError
+from .history import KindDeclaring, Replay, SignedHead, TransactionOutcome, UnitVersions
 from .ids import Id
 from .key import Place
 from .membership import NodeKind, begin_node, begin_node_body, current_members, join_body, leave_body, members_by_kind, write_link
@@ -41,6 +43,7 @@ from .node_id import begun_node_id
 from .nodes import BegunNode, NodeClient, NodeKindNotHeld
 from .octets import to_base64
 from .query import Condition, Order, query_text
+from .reads import UnitFacts
 from .secretkey import SecretKey
 from .wire import Target, deploy_hash, proof_body
 
@@ -198,6 +201,30 @@ class Sreg:
         found = members_by_kind(self._front, self._wall_signer(), node, list(kinds))
         return {kind: tuple(units) for kind, units in found.items()}
 
+    def outcome(self, transaction: Id) -> TransactionOutcome:
+        """The transaction `transaction` as the record holds it: applied or refused, with its code, reason, time, trigger, agent and action."""
+        return self._front.outcome(self._wall_signer(), transaction)
+
+    def replay(self) -> Replay:
+        """Every stored act of the wall run again, each difference named."""
+        return self._front.replay(self._wall_signer())
+
+    def head(self, number: int) -> SignedHead:
+        """The sealer's signed head of the wall at commit `number` (from 1)."""
+        return self._front.head(self._wall_signer(), number)
+
+    def facts(self, unit: Id) -> UnitFacts:
+        """The facts the unit `unit` holds now, by the signed read (`POST /v1/walls/{wall}/reads`): each with its stance and the transaction that stated it; a retraction is a line of its own."""
+        return self._front.read_facts(self._wall_signer(), unit)
+
+    def versions(self, unit: Id) -> UnitVersions:
+        """Every version of the unit `unit`, with its transaction, time and facts."""
+        return self._front.unit_versions(self._wall_signer(), unit)
+
+    def declaring(self, kind: str) -> KindDeclaring:
+        """The act of the wall that carried the latest version of the kind `kind` in force, as the wall sealed it."""
+        return self._front.kind_declaring(self._wall_signer(), kind)
+
     def place(self) -> PlaceAnswer:
         """Where the key signs, read from the front once, before the first signed call."""
         if self._placed is None:
@@ -270,6 +297,17 @@ class Sreg:
     def acts(self) -> Acts:
         """The builders of acts of several parts: starts, changes, retracts, joins, leaves or moves, each one act."""
         return Acts(self)
+
+    def grants(self) -> Grants:
+        """Grants on the environment's wall: create a grant and revoke one (ADR 0009)."""
+        return Grants(self._wall_signer, self._send_command)
+
+    def agents(self) -> Agents:
+        """Agents on the environment's wall: start a second agent and rotate an agent's key (ADR 0009)."""
+        return Agents(self._wall_signer, self._send_command)
+
+    def _send_command(self, signer: Signer, content: Content, idempotency_key: str | None = None) -> Applied:
+        return self._front.act(signer.place.organization, sign_command(signer, content, idempotency_key))
 
     def list(self, kind: str, names: Sequence[str]) -> tuple[ListedUnit, ...]:
         """The units of `kind`, each with the facts of `names` asked of it."""

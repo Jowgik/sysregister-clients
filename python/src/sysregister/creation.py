@@ -44,7 +44,7 @@ _GRANTED = (
     Operation.READ,
 )
 
-_OPEN_SCOPE = Put().count(0).done()
+OPEN_SCOPE = Put().count(0).done()
 """The scope of an open grant: no clause, a count of none."""
 
 
@@ -120,7 +120,7 @@ def _creation_hash(creation: CreationInput) -> bytes:
     ordered = sorted(nodes, key=lambda grant: grant.node)
     fields.append(f_count(len(ordered)))
     for each in ordered:
-        fields += [f_id(each.node), f_bytes(_OPEN_SCOPE)]
+        fields += [f_id(each.node), f_bytes(OPEN_SCOPE)]
     # What the act is to its wall: it founds it (case 2), no automation agent; no call; no reads; the transaction under the generic kind.
     fields += [f_int(2), f_absent(), f_absent(), f_count(0), f_absent()]
     return leaf(Domain.COMMAND, fields)
@@ -153,7 +153,7 @@ def creation_bytes(creation: CreationInput) -> bytes:
     for position, each in enumerate(nodes):
         # The node: its wall, transaction and position, its first member the agent (a record, atom 1), no fact, its kind; then its grant.
         put.id(wall).id(creation.transaction).count(position).count(1).number(1).id(agent).count(0).text(GRANT_KIND).number(GRANT_KIND_VERSION)
-        put.number(2).number(int(each.operation)).bytes(_OPEN_SCOPE)
+        put.number(2).number(int(each.operation)).bytes(OPEN_SCOPE)
     # What the act is to its wall: it founds it (case 2); no call (generic, case 1); no reads; the transaction under the generic kind.
     put.number(2).number(1).count(0).number(1)
     return put.done()

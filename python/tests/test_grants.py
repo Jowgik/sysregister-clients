@@ -1,0 +1,153 @@
+"""Grants after founding, a second agent, a revoke and a key rotation in the command's own bytes and hash (ADR 0009, ADR 0005).
+
+The expected hash and bytes come from crates/engine/src/command.rs (`Command::hash`, `Command::encode`), command/bytes.rs and
+node/link.rs (`Beginning::derived`), field for field: the fixed inputs make the bytes reproducible.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from sysregister.claim import Signer
+from sysregister.client import Applied
+from sysregister.command import Content, NoSingleOperation, Operation, action_of, called, command_hash, encode
+from sysregister.grants import (
+    Agents,
+    GrantWithoutHolder,
+    Grants,
+    KeyPlacement,
+    agent_key_begin_content,
+    agent_key_end_content,
+    agent_start_content,
+    grant_content,
+    grant_revoke_content,
+)
+from sysregister.ids import Id, parse_id
+from sysregister.key import OriginKey, Place
+from sysregister.node_id import begun_node_id
+from sysregister.octets import to_hex
+
+
+def mid(n: int) -> Id:
+    return parse_id(f"01950000-0000-7000-8000-{n:012x}")
+
+
+WALL = mid(1)
+ORIGIN = mid(2)
+SIGNER_KEY = mid(3)
+SIGNER_AGENT = mid(4)
+SIGNER_ACTION = mid(5)
+CLAIM = mid(6)
+TX_GRANT = mid(0x10)
+HOLDER1 = mid(0x11)
+HOLDER2 = mid(0x12)
+TX_AGENT = mid(0x20)
+NEW_AGENT = mid(0x21)
+NEW_KEY_ORIGIN = mid(0x22)
+NEW_KEY_ID = mid(0x23)
+TX_REVOKE = mid(0x30)
+TX_ROTATE = mid(0x40)
+OLD_KEY = mid(0x41)
+ROTATE_ORIGIN = mid(0x42)
+ROTATE_KEY = mid(0x43)
+SIGN_SEED = bytes(range(32))
+PUB1 = bytes(range(1, 33))
+PUB2 = bytes(range(33, 65))
+GRANT_NODE = parse_id("01950000-0000-749e-8fc7-cd2dec77d8cc")
+
+SIGNER = Signer(OriginKey(SIGN_SEED), Place(WALL, ORIGIN, SIGNER_KEY, SIGNER_AGENT))
+
+
+def encoded(content: Content, action: Operation) -> tuple[str, str]:
+    hashed = command_hash(content)
+    received = SIGNER.prove_command_under(CLAIM, hashed, action_of(action))
+    return to_hex(hashed), to_hex(encode(content, received))
+
+
+def test_a_grant_after_founding_begins_one_grant_node_with_the_open_scope_and_calls_grant() -> None:
+    content, node = grant_content(WALL, TX_GRANT, "creates a Start grant for Alice and Bob", Operation.START, [HOLDER1, HOLDER2])
+    assert node == GRANT_NODE
+    assert node == begun_node_id(WALL, TX_GRANT, 0)
+    assert called(content) == Operation.GRANT
+    assert encoded(content, Operation.GRANT) == (
+        "4862347b9523c23842ad1bae4f22aa1c440c172100726ecda37b0a9d4843149e",
+        "000000000000000101950000000070008000000000000001019500000000700080000000000000060195000000007000800000000000000201950000000070008000000000000004000000000000700080000000000c00004862347b9523c23842ad1bae4f22aa1c440c172100726ecda37b0a9d4843149e0000000000000002000000000000002430313935303030302d303030302d373030302d383030302d30303030303030303030303601950000000070008000000000000003ec303300f632ab69a5011d983aba7d40f568788b61d7659a051862e4a0703878de9b7a63004420de93a03f14ffade624d4578a0166d4b0cd49287337383dc10c000000000000000000000000000000010000000000000000019500000000700080000000000000100000000000000027637265617465732061205374617274206772616e7420666f7220416c69636520616e6420426f620000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001019500000000700080000000000000010195000000007000800000000000001000000000000000000000000000000002000000000000000101950000000070008000000000000011000000000000000101950000000070008000000000000012000000000000000000000000000000056772616e74000000000000000100000000000000020000000000000001000000000000000800000000000000000000000000000001000000000000000100000000000000000000000000000001",
+    )
+    with pytest.raises(GrantWithoutHolder):
+        grant_content(WALL, TX_GRANT, "no holder", Operation.START, [])
+
+
+def test_an_agent_start_with_its_key_begin_encodes_the_agent_start_and_keying_and_one_operation_per_act() -> None:
+    start = agent_start_content(TX_AGENT, "starts an agent and begins its key", NEW_AGENT)
+    keyed = agent_key_begin_content(
+        TX_AGENT,
+        "starts an agent and begins its key",
+        KeyPlacement(NEW_KEY_ORIGIN, NEW_KEY_ID, NEW_AGENT, PUB1),
+    )
+    assert called(start) == Operation.START
+    assert called(keyed) == Operation.BEGIN_KEY
+    combined = Content(start.transaction, start.reason, starts=start.starts, keyings=keyed.keyings)
+    with pytest.raises(NoSingleOperation):
+        called(combined)
+    assert encoded(combined, Operation.START) == (
+        "e432e736643fce65a4485a3fea037b937b993c8b65d9a763af01d7f4262351aa",
+        "00000000000000010195000000007000800000000000000101950000000070008000000000000006019500000000700080000000000000020195000000007000800000000000000400000000000070008000000000010000e432e736643fce65a4485a3fea037b937b993c8b65d9a763af01d7f4262351aa0000000000000002000000000000002430313935303030302d303030302d373030302d383030302d30303030303030303030303601950000000070008000000000000003f03c67f844c8b5a80de86b7152ddecd5208b03e9484ecb9efbf26b4908c4f14f154e5a9c6210f123bcf6c8bea286ab3948fb9e4f8ec42d4e3602838652624a0400000000000000000000000000000001000000000000000001950000000070008000000000000020000000000000002273746172747320616e206167656e7420616e6420626567696e7320697473206b657900000000000000000000000000000001019500000000700080000000000000210000000000000002000000000000000200000000000000054167656e7400000000000000010000000000000001000000000000000101950000000070008000000000000c0100000000000000040000000000000006616374697665000000000000000101950000000070008000000000000c01000000000000000000000000000000000000000000000000000000000000000100000000000000010195000000007000800000000000002201950000000070008000000000000023019500000000700080000000000000210102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000100000000000000000000000000000001",
+    )
+
+
+def test_a_grant_revoke_leaves_the_agent_unit_from_the_grant_node_as_a_leave_step() -> None:
+    content = grant_revoke_content(TX_REVOKE, "revokes the grant", HOLDER1, GRANT_NODE)
+    assert called(content) == Operation.LEAVE
+    assert encoded(content, Operation.LEAVE) == (
+        "5bfa9e745e6ed2c81bd87efeacacfb23956b5767fdeb79839b801269b7d2bc6e",
+        "000000000000000101950000000070008000000000000001019500000000700080000000000000060195000000007000800000000000000201950000000070008000000000000004000000000000700080000000000500005bfa9e745e6ed2c81bd87efeacacfb23956b5767fdeb79839b801269b7d2bc6e0000000000000002000000000000002430313935303030302d303030302d373030302d383030302d30303030303030303030303601950000000070008000000000000003af87048995bfdc2e5f584d908757e8938df9afa6588323d2746508d06273831677d4e76df3ef1d0b7ece0710f4c90e3beb84b0de7555d76c9acd442c8af5bf0a0000000000000000000000000000000100000000000000000195000000007000800000000000003000000000000000117265766f6b657320746865206772616e74000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000101950000000070008000000000000011019500000000749e8fc7cd2dec77d8cc000000000000000200000000000000000000000000000001000000000000000100000000000000000000000000000001",
+    )
+
+
+def test_a_key_rotation_encodes_end_key_then_begin_key_and_both_keys_in_one_content_are_two_operations() -> None:
+    end = agent_key_end_content(TX_ROTATE, "rotates the agent's key", OLD_KEY)
+    begin = agent_key_begin_content(
+        TX_ROTATE,
+        "rotates the agent's key",
+        KeyPlacement(ROTATE_ORIGIN, ROTATE_KEY, NEW_AGENT, PUB2),
+    )
+    assert called(end) == Operation.END_KEY
+    assert called(begin) == Operation.BEGIN_KEY
+    combined = Content(end.transaction, end.reason, keyings=end.keyings + begin.keyings)
+    with pytest.raises(NoSingleOperation):
+        called(combined)
+    assert encoded(combined, Operation.END_KEY) == (
+        "e01d959c98d659ec7c84f93086f223b2e4bdca6108d1d488d5772f42afb19f3e",
+        "000000000000000101950000000070008000000000000001019500000000700080000000000000060195000000007000800000000000000201950000000070008000000000000004000000000000700080000000000b0000e01d959c98d659ec7c84f93086f223b2e4bdca6108d1d488d5772f42afb19f3e0000000000000002000000000000002430313935303030302d303030302d373030302d383030302d303030303030303030303036019500000000700080000000000000034aa510a089a8bc3eab73f28554ed11a63434ed932ca5e997be84ec850e218fc04cfed45d27636e12c38e089a1c33f75a95c2386f0fe231270da2a75bfbe52b01000000000000000000000000000000010000000000000000019500000000700080000000000000400000000000000017726f746174657320746865206167656e742773206b657900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000020195000000007000800000000000004100000000000000010195000000007000800000000000004201950000000070008000000000000043019500000000700080000000000000212122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000100000000000000000000000000000001",
+    )
+
+
+def test_the_grant_and_agent_builders_send_signed_commands_and_return_the_grant_node_and_the_new_key() -> None:
+    sent: list[Content] = []
+
+    def send(_signer: Signer, content: Content, _key: str | None = None) -> Applied:
+        sent.append(content)
+        return Applied(content.transaction, len(sent))
+
+    grants = Grants(lambda: SIGNER, send)
+    made = grants.create(Operation.STATE, [HOLDER1])
+    assert made.node == begun_node_id(WALL, made.transaction, 0)
+    assert called(sent[0]) == Operation.GRANT
+    grants.revoke(HOLDER1, made.node)
+    assert called(sent[1]) == Operation.LEAVE
+
+    agents = Agents(lambda: SIGNER, send)
+    started = agents.start()
+    assert started.unit == started.key.agent
+    assert len(started.key.secret) == 32
+    assert len(started.key.public_bytes) == 32
+    assert called(sent[2]) == Operation.START
+    assert called(sent[3]) == Operation.BEGIN_KEY
+    assert started.key_transaction == sent[3].transaction
+
+    rotated = agents.rotate(started.unit, started.key.id)
+    assert rotated.ended == started.key.id
+    assert rotated.key.agent == started.unit
+    assert rotated.key.id != started.key.id
+    assert called(sent[4]) == Operation.BEGIN_KEY
+    assert called(sent[5]) == Operation.END_KEY

@@ -34,6 +34,10 @@ class Fields:
     def has(self, name: str) -> bool:
         return name in self._object
 
+    def to_json(self) -> Json:
+        """The object as JSON."""
+        return self._object
+
     def names(self) -> list[str]:
         return list(self._object)
 

@@ -12,17 +12,18 @@ import { actionOf, Operation } from "./command.js";
 import { declarationFields, FactDeclaration, putDeclaration, TextClass } from "./declaration.js";
 import { CreationBody } from "./wire.js";
 import { encodeValue, factTypeNumber, value } from "./fact.js";
-import { Id, idAt, idBytes, idMicros } from "./id.js";
+import { Id, idBytes } from "./id.js";
 import { Domain, field, Field, leaf } from "./leaf.js";
+import { begunNodeId } from "./node_id.js";
 import { Place } from "./key.js";
 import { toBase64 } from "./octets.js";
 import { agentBody } from "./shelf.js";
 
 const COMMAND_TAG = "jowgik.command.hash.1";
-const BEGUN_TAG = "node.begun";
-const GRANT_KIND = "grant";
-const GRANT_KIND_VERSION = 1n;
-const AGENT_KIND = "Agent";
+export const GRANT_KIND = "grant";
+export const GRANT_KIND_VERSION = 1n;
+export const AGENT_KIND = "Agent";
+export { begunNodeId };
 
 /** The attribute every unit of a founded wall states its state by, the same on every wall (crates/front/src/state.rs `STATE`). */
 export const STATE_ATTRIBUTE = "01950000-0000-7000-8000-000000000c01" as Id;
@@ -45,7 +46,7 @@ const GRANTED: readonly Operation[] = [
 ];
 
 /** The scope of an open grant: no clause (`Clauses::open().encode()`): a count of none. */
-const OPEN_SCOPE = new Put().count(0).done();
+export const OPEN_SCOPE = new Put().count(0).done();
 
 /** What a creation is made from: the organization, the key's place on it, and the ids the act makes (the first agent's, the act's transaction and the claim's). */
 export interface CreationInput {
@@ -77,12 +78,6 @@ function carriedFacts(wall: Id): { readonly attribute: Id; readonly type: bigint
     { attribute: CARRIED.body as Id, value: value.bytes(agentKindBody()) },
   ];
   return facts.map((each) => ({ attribute: each.attribute, type: factTypeNumber(each.value), bytes: encodeValue(each.value) }));
-}
-
-/** The id of a node an act begins at `position` (crates/node/src/link.rs `Beginning::derived`, derived and never chosen): a version 7 whose time is the transaction's and whose other bits are the leaf of the wall, the transaction and the position. */
-export function begunNodeId(wall: Id, transaction: Id, position: number): Id {
-  const seed = leaf(Domain.Action, [field.text(BEGUN_TAG), field.id(wall), field.id(transaction), field.count(position)]);
-  return idAt(idMicros(transaction) / 1000n, seed.subarray(0, 10));
 }
 
 /** The id of the grant node begun at `position`: the same derivation the creation act's grant nodes and a developer's nodes share. */

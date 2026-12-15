@@ -12,7 +12,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test:renamed": "tsc -p tsconfig.browser.json && tsc -p tsconfig.renamed.json && node --test --test-concurrency=1 dist/test/bytes.test.js dist/test/creation.test.js dist/test/rules.test.js",
-    "test": "tsc -p tsconfig.browser.json && tsc -p tsconfig.json && node --test --test-concurrency=1 dist/test/offline.test.js dist/test/definitions.test.js dist/test/codegen.test.js dist/test/unique.test.js dist/test/membership.test.js dist/test/trigger.test.js dist/test/query.test.js dist/test/publishable.test.js dist/test/define.test.js dist/test/developer.test.js dist/test/deploy-wait.test.js dist/test/front.test.js dist/test/bytes.test.js dist/test/creation.test.js dist/test/rules.test.js dist/test/secret.test.js dist/test/key.test.js dist/test/operation.test.js dist/test/unique-fact.test.js dist/test/acts-nodes.test.js dist/test/idempotency.test.js",
+    "test": "tsc -p tsconfig.browser.json && tsc -p tsconfig.json && node --test --test-concurrency=1 dist/test/offline.test.js dist/test/history.test.js dist/test/definitions.test.js dist/test/codegen.test.js dist/test/unique.test.js dist/test/membership.test.js dist/test/trigger.test.js dist/test/query.test.js dist/test/publishable.test.js dist/test/define.test.js dist/test/developer.test.js dist/test/deploy-wait.test.js dist/test/front.test.js dist/test/bytes.test.js dist/test/creation.test.js dist/test/rules.test.js dist/test/secret.test.js dist/test/key.test.js dist/test/operation.test.js dist/test/unique-fact.test.js dist/test/acts-nodes.test.js dist/test/idempotency.test.js dist/test/grants.test.js dist/test/contract-version.test.js dist/test/reads.test.js",
     "prepack": "tsc -p tsconfig.json"
   },
   "devDependencies": {

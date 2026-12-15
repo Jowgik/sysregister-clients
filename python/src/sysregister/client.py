@@ -39,22 +39,42 @@ from .errors import (
     checked_code,
 )
 from .fields import Fields, parse_json
+from .history import (
+    KindDeclaring,
+    Replay,
+    SignedHead,
+    TransactionOutcome,
+    UnitVersions,
+    kind_declaring_of,
+    outcome_of,
+    replay_of,
+    signed_head_of,
+    unit_versions_of,
+)
 from .ids import Id, issue_id, parse_id
 from .key import Place
 from .named import KindUnits, NamedUnit, Translated, kind_units_of, named_unit_of, translated_of
 from .octets import to_base64
 from .query import QUERY, Page, page_of, query_hash
+from .reads import UnitFacts, unit_facts_of
 from .secretkey import SecretKey
 from .wire import (
     ACTS,
+    CONTRACT,
     DEPLOY,
+    HEADS,
+    KIND_DECLARING,
     KIND_QUERY,
     KINDS,
     NAMED_ACT,
     NAMED_UNIT,
+    OUTCOME,
     PLACE,
     PLATFORM,
     PROOF_HEADER,
+    READS,
+    REPLAY,
+    UNIT_VERSIONS,
     UNITS_OF,
     Asked,
     Route,
@@ -65,6 +85,8 @@ from .wire import (
     query_value,
     read_hash,
     read_named_hash,
+    read_numbered_hash,
+    contract_version_held,
     request_hash,
     written_hash,
 )
@@ -297,6 +319,11 @@ class Front:
             return deploy_answer_of(sent.fields)
         raise refusal_of(sent)
 
+    def checked_contract_version(self) -> int:
+        """`GET /v1/contract`, its version held to the SDK's: a product serving another version is a `ContractVersionMismatch`."""
+        fields = self._answered(CONTRACT, path_of(CONTRACT, {}), {}, None)
+        return contract_version_held(fields.number("version"))
+
     def platform_ids(self) -> PlatformIds:
         """`GET /v1/platform`: the ids a portal names in its claims on the platform wall."""
         fields = self._answered(PLATFORM, path_of(PLATFORM, {}), {}, None)
@@ -338,3 +365,40 @@ class Front:
         target = f"{path_of(UNITS_OF, {'wall': wall})}?{KIND_QUERY}={query_value(kind)}&{QUERY}={query_value(text)}"
         header = json.dumps(proof_body(signer.proof(query_hash(wall, kind, text))))
         return page_of(self._answered(UNITS_OF, target, {PROOF_HEADER: header}, None))
+
+    def read_facts(self, signer: Signer, unit: Id) -> UnitFacts:
+        """`POST /v1/walls/{wall}/reads`: the facts a unit holds now, by a read `signer` signs over the unit (`ReadBody`)."""
+        wall = signer.place.organization
+        body = {"unit": unit, "proof": proof_body(signer.proof(read_hash(Asked.FACTS, unit)))}
+        return unit_facts_of(self._answered(READS, path_of(READS, {"wall": wall}), {}, json.dumps(body)))
+
+    def outcome(self, signer: Signer, transaction: Id) -> TransactionOutcome:
+        """`GET /v1/walls/{wall}/outcomes/{transaction}`: the transaction's outcome as the record holds it, by a read `signer` signs."""
+        wall = signer.place.organization
+        header = json.dumps(proof_body(signer.proof(read_hash(Asked.OUTCOME, transaction))))
+        return outcome_of(self._answered(OUTCOME, path_of(OUTCOME, {"wall": wall, "transaction": transaction}), {PROOF_HEADER: header}, None))
+
+    def replay(self, signer: Signer) -> Replay:
+        """`GET /v1/walls/{wall}/replay`: every stored act of the wall run again, each difference named, by a read `signer` signs."""
+        wall = signer.place.organization
+        header = json.dumps(proof_body(signer.proof(read_hash(Asked.REPLAY, wall))))
+        return replay_of(self._answered(REPLAY, path_of(REPLAY, {"wall": wall}), {PROOF_HEADER: header}, None))
+
+    def head(self, signer: Signer, number: int) -> SignedHead:
+        """`GET /v1/walls/{wall}/heads/{number}`: the sealer's signed head at the commit's number (from 1), by a read `signer` signs over that number."""
+        wall = signer.place.organization
+        header = json.dumps(proof_body(signer.proof(read_numbered_hash(Asked.HEADS, wall, number))))
+        return signed_head_of(self._answered(HEADS, path_of(HEADS, {"wall": wall, "number": str(number)}), {PROOF_HEADER: header}, None))
+
+    def unit_versions(self, signer: Signer, unit: Id) -> UnitVersions:
+        """`GET /v1/walls/{wall}/units/{unit}/versions`: every version of a unit, with its transaction, time and facts."""
+        wall = signer.place.organization
+        header = json.dumps(proof_body(signer.proof(read_hash(Asked.VERSIONS, unit))))
+        return unit_versions_of(self._answered(UNIT_VERSIONS, path_of(UNIT_VERSIONS, {"wall": wall, "unit": unit}), {PROOF_HEADER: header}, None))
+
+    def kind_declaring(self, signer: Signer, kind: str) -> KindDeclaring:
+        """`GET /v1/walls/{wall}/kinds/{kind}/declaring`: the act that carried the kind's version in force, as the wall sealed it."""
+        wall = signer.place.organization
+        header = json.dumps(proof_body(signer.proof(read_named_hash(Asked.DECLARING, wall, kind))))
+        target = path_of(KIND_DECLARING, {"wall": wall, "kind": query_value(kind)})
+        return kind_declaring_of(self._answered(KIND_DECLARING, target, {PROOF_HEADER: header}, None))

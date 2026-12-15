@@ -7,8 +7,24 @@ import { Id } from "./id.js";
 import { Domain, field, leaf } from "./leaf.js";
 import { toBase64 } from "./octets.js";
 
-/** The version of the routes' contract this SDK is written against (crates/front/src/lib.rs `CONTRACT_VERSION`). */
-export const CONTRACT_VERSION = 11;
+/** The version of the routes' contract this SDK is written against (crates/contract/src/lib.rs `CONTRACT_VERSION`): the SDK's one place for it. */
+export const CONTRACT_VERSION = 13;
+
+/** The product's `GET /v1/contract` answers a version other than the one this SDK is written against (`CONTRACT_VERSION`). */
+export class ContractVersionMismatch extends Error {
+  constructor(readonly held: number, readonly served: number) {
+    super(`the SDK is written against contract version ${held} and the product serves contract version ${served}`);
+    this.name = "ContractVersionMismatch";
+  }
+}
+
+/** The version the product serves, when it is the one this SDK is written against; any other is a `ContractVersionMismatch`. */
+export function contractVersionHeld(served: number): number {
+  if (served !== CONTRACT_VERSION) {
+    throw new ContractVersionMismatch(CONTRACT_VERSION, served);
+  }
+  return served;
+}
 
 /** The header a read or a platform request carries its proof in. */
 export const PROOF_HEADER = "jowgik-proof";
@@ -151,10 +167,11 @@ export interface IssueBody {
   readonly environment: Environment;
 }
 
-/** `POST /v1/walls/{wall}/founding`: the creation act, base64 of its stored bytes, with the organization's first key. */
+/** `POST /v1/walls/{wall}/founding`: the creation act, base64 of its stored bytes, with the organization's first key, and from contract 13 the environment the organization was issued in, so a front that restarted after the issue still takes it up. A body without it is contract 12's. */
 export interface CreationBody {
   readonly command: string;
   readonly key: KeyBody;
+  readonly environment?: Environment;
 }
 
 /** `POST /v1/walls/{wall}/acts`: a signed command, base64 of its stored bytes. */

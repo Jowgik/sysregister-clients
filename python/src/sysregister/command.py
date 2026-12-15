@@ -4,26 +4,28 @@ The origin signs the command's hash (the leaf of every field of the command) in 
 bytes the engine stores, base64 in JSON. The two are written here from the engine's own two functions, field for field.
 
 What a command holds that this SDK states: the transfers, the starts, the changes of units' facts, the declarations of facts and
-measures, the key changes and the facts of the action. Every other list of the engine's command is written empty: a list that is
-empty is the same bytes the engine writes for an empty list.
+measures, the key changes, the facts of the action, the membership changes and begun nodes with their grants. Every other list of the
+engine's command is written empty: a list that is empty is the same bytes the engine writes for an empty list.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import IntEnum
+from typing import Literal
 
 from . import carried
 from .base import SregError
 from .claim import Received, Signer, put_received
 from .declaration import FactDeclaration, declaration_fields, put_declaration
-from .fact import ActFactAsk, FactAsk, FactValue, encode_value, fact_type_number, stance_number
+from .fact import ActFactAsk, FactAsk, FactValue, YesNoValue, encode_value, fact_type_number, stance_number
 from .ids import Id, id_at, issue_id
+from .node_id import begun_node_id
 from .leaf import Domain, Field, f_absent, f_bytes, f_count, f_id, f_int, f_text, leaf
 from .octets import i64
 from .put import Put
 
-COMMAND_TAG = "sysregister.command.hash.1"
+COMMAND_TAG = "jowgik.command.hash.1"
 
 
 class Operation(IntEnum):
@@ -117,6 +119,84 @@ class KeyEnded:
 Keying = KeyBegun | KeyEnded
 
 
+class Atom(IntEnum):
+    """The atom a node member realizes (`node::member::Atom`), numbered once."""
+
+    RECORD = 1
+    TRIGGER = 2
+    ACTION = 3
+    TRANSACTION = 4
+    NODE = 5
+
+
+@dataclass(frozen=True)
+class AtomMember:
+    """A unit of a node (`node::member::Member`): the atom it realizes and its issued id."""
+
+    atom: Atom
+    id: Id
+
+
+LinkStepKind = Literal["join", "leave"]
+
+
+@dataclass(frozen=True)
+class LinkStep:
+    """A membership change: a member, the node and whether it joins or leaves (`Asked::steps`)."""
+
+    member: AtomMember
+    node: Id
+    step: LinkStepKind
+
+
+@dataclass(frozen=True)
+class NodeFactAsk:
+    """A fact a node begun is asked to state (`node::fact::Ask`)."""
+
+    attribute: Id
+    value: FactValue
+
+
+@dataclass(frozen=True)
+class NodeApprovalAsk:
+    """The decision of the deciding act, stated under an attribute."""
+
+    attribute: Id
+    decision: Literal["approved", "rejected"]
+
+
+NodeAsk = NodeFactAsk | NodeApprovalAsk
+
+
+@dataclass(frozen=True)
+class Beginning:
+    """A structural node a command begins (`node::link::Beginning`): its wall, transaction, position, first members, facts and kind."""
+
+    wall: Id
+    transaction: Id
+    position: int
+    members: tuple[AtomMember, ...]
+    facts: tuple[NodeAsk, ...]
+    kind: KindVersion
+
+
+@dataclass(frozen=True)
+class Links:
+    """The membership part of a content (`Asked`): joins and leaves, and the nodes it begins."""
+
+    steps: tuple[LinkStep, ...] = ()
+    begun: tuple[Beginning, ...] = ()
+
+
+@dataclass(frozen=True)
+class GrantNode:
+    """A grant node a command begins (`Content::grants`): the node, the operation it grants and its encoded scope bytes."""
+
+    node: Id
+    operation: Operation
+    scope_bytes: bytes
+
+
 @dataclass(frozen=True)
 class Argument:
     """One argument of a call: the parameter's name and its value."""
@@ -164,6 +244,10 @@ class Content:
     """The facts the act's action states: the kind version an act that declares one or moves to one carries."""
     call: Call | None = None
     """The operation kind the act calls, or none: a call carries no other part, the writer expands it."""
+    links: Links = field(default_factory=Links)
+    """The joins, leaves and begun nodes (`Asked`)."""
+    grants: tuple[GrantNode, ...] = ()
+    """The grant nodes this content begins, each by the node it begins (`Content::grants`)."""
 
 
 class NoSingleOperation(SregError):
@@ -189,6 +273,11 @@ def used(content: Content) -> list[Operation]:
         found.add(Operation.DECLARE)
     if any(each.attribute == carried.ACT for each in content.action_facts):
         found.add(Operation.DECLARE)
+    for step in content.links.steps:
+        found.add(Operation.JOIN if step.step == "join" else Operation.LEAVE)
+    # A node a start's link expands to is the start's own; written here no start expands one, so every begun node is a join (`Content::used`).
+    if content.links.begun:
+        found.add(Operation.JOIN)
     for keying in content.keyings:
         match keying:
             case KeyBegun():
@@ -202,7 +291,21 @@ def used(content: Content) -> list[Operation]:
 
 
 def called(content: Content) -> Operation:
-    """The one operation the content calls."""
+    """The one operation the content calls (`Content::called`)."""
+    if content.grants:
+        # A grant command calls Grant when it does nothing else: its grant nodes and, for each read grant, one record unit (`grant_call`).
+        reads = sum(1 for grant in content.grants if grant.operation == Operation.READ)
+        alone = (
+            not content.changes
+            and not content.transfers
+            and not content.declarations
+            and not content.keyings
+            and not content.links.steps
+            and len(content.starts) == reads
+        )
+        if not alone:
+            raise NoSingleOperation(sorted(set(used(content)) | {Operation.GRANT}))
+        return Operation.GRANT
     operations = used(content)
     if len(operations) != 1:
         raise NoSingleOperation(operations)
@@ -215,6 +318,48 @@ def _fact_fields(fact: FactAsk) -> list[Field]:
 
 def _act_fact_fields(fact: ActFactAsk) -> list[Field]:
     return [f_id(fact.attribute), f_int(fact_type_number(fact.value)), f_bytes(encode_value(fact.value))]
+
+
+def _node_ask_fields(ask: NodeAsk) -> list[Field]:
+    """A node's asked fact as fields of the command's hash (`Ask::fields`): its case, its attribute, its type's number and its value's bytes."""
+    match ask:
+        case NodeFactAsk(attribute, value):
+            return [f_int(1), f_id(attribute), f_int(fact_type_number(value)), f_bytes(encode_value(value))]
+        case NodeApprovalAsk(attribute, decision):
+            decided = YesNoValue(decision == "approved")
+            return [f_int(2), f_id(attribute), f_int(fact_type_number(decided)), f_bytes(encode_value(decided))]
+
+
+def _step_number(step: LinkStepKind) -> int:
+    return 1 if step == "join" else 2
+
+
+def _links_fields(content: Content) -> list[Field]:
+    """The links part of a command's hash (`Asked::fields`): the steps, then the begun nodes with their grants."""
+    fields: list[Field] = [f_count(len(content.links.steps))]
+    for step in content.links.steps:
+        fields += [f_int(int(step.member.atom)), f_id(step.member.id), f_id(step.node), f_int(_step_number(step.step))]
+    fields.append(f_count(len(content.links.begun)))
+    for node in content.links.begun:
+        identity = begun_node_id(node.wall, node.transaction, node.position)
+        fields += [f_id(identity), f_count(len(node.facts))]
+        for fact in node.facts:
+            fields += _node_ask_fields(fact)
+        fields.append(f_count(len(node.members)))
+        for member in node.members:
+            fields += [f_int(int(member.atom)), f_id(member.id)]
+        grant = next((each for each in content.grants if each.node == identity), None)
+        fields.append(f_absent() if grant is None else f_int(int(grant.operation)))
+    return fields
+
+
+def _grant_fields(content: Content) -> list[Field]:
+    """The grants part of a command's hash (`Content::fields`): the count, then the scope bytes of each grant in node order."""
+    ordered = sorted(content.grants, key=lambda grant: grant.node)
+    fields: list[Field] = [f_count(len(ordered))]
+    for grant in ordered:
+        fields += [f_id(grant.node), f_bytes(grant.scope_bytes)]
+    return fields
 
 
 def _permit(allowed: bool) -> int:
@@ -273,13 +418,11 @@ def command_hash(content: Content) -> bytes:
     fields.append(f_count(len(content.action_facts)))
     for action_fact in content.action_facts:
         fields += _act_fact_fields(action_fact)
+    # The transaction's facts: none.
+    fields.append(f_count(0))
+    fields += _links_fields(content)
+    fields += _grant_fields(content)
     fields += [
-        # The transaction's facts: none.
-        f_count(0),
-        # The joins and leaves, the nodes begun: none each; the grants: none.
-        f_count(0),
-        f_count(0),
-        f_count(0),
         # What the act is to its organization: an act of a created organization (case 1), no automation agent.
         f_int(1),
         f_absent(),
@@ -301,6 +444,41 @@ def command_hash(content: Content) -> bytes:
 
 def _put_fact(put: Put, fact: FactAsk) -> None:
     put.id(fact.attribute).number(fact_type_number(fact.value)).bytes(encode_value(fact.value)).number(stance_number(fact.stance))
+
+
+def _put_member(put: Put, member: AtomMember) -> None:
+    put.number(int(member.atom)).id(member.id)
+
+
+def _put_node_ask(put: Put, ask: NodeAsk) -> None:
+    match ask:
+        case NodeFactAsk(attribute, value):
+            put.number(1).id(attribute).number(fact_type_number(value)).bytes(encode_value(value))
+        case NodeApprovalAsk(attribute, decision):
+            put.number(2).id(attribute).number(1 if decision == "approved" else 2)
+
+
+def _put_beginning(put: Put, node: Beginning) -> None:
+    put.id(node.wall).id(node.transaction).count(node.position)
+    put.count(len(node.members))
+    for member in node.members:
+        _put_member(put, member)
+    put.count(len(node.facts))
+    for fact in node.facts:
+        _put_node_ask(put, fact)
+    # The kind pinned at its version (`Pinned::put`): its name and version; the pinned form carries no modding case.
+    put.text(node.kind.name).number(node.kind.version)
+
+
+def _put_begun(put: Put, node: Beginning, grants: tuple[GrantNode, ...]) -> None:
+    _put_beginning(put, node)
+    identity = begun_node_id(node.wall, node.transaction, node.position)
+    grant = next((each for each in grants if each.node == identity), None)
+    if grant is None:
+        put.number(1)
+    else:
+        # A grant node (`BegunCase::Granting`): its operation number and its encoded scope bytes with their count.
+        put.number(2).number(int(grant.operation)).bytes(grant.scope_bytes)
 
 
 def encode(content: Content, received: Received) -> bytes:
@@ -350,8 +528,16 @@ def encode(content: Content, received: Received) -> bytes:
     put.count(len(content.action_facts))
     for action_fact in content.action_facts:
         put.id(action_fact.attribute).number(fact_type_number(action_fact.value)).bytes(encode_value(action_fact.value))
-    # The transaction's facts, the joins and leaves, the nodes begun: none each. An act of a created organization (case 1).
-    put.count(0).count(0).count(0).number(1)
+    # The transaction's facts: none. The links: each step, then each begun node with its grant. An act of a created organization (case 1).
+    put.count(0)
+    put.count(len(content.links.steps))
+    for step in content.links.steps:
+        _put_member(put, step.member)
+        put.id(step.node).number(_step_number(step.step))
+    put.count(len(content.links.begun))
+    for node in content.links.begun:
+        _put_begun(put, node, content.grants)
+    put.number(1)
     # The call of an operation kind: none (generic, case 1) or one (case 2: its name, version, grant, each argument by parameter, type and
     # bytes, each unit handed by parameter and id); the reads: none; the transaction's kind: generic (case 1).
     if content.call is None:
@@ -389,6 +575,11 @@ def sign_command_under(signer: Signer, content: Content, claim: Id) -> SignedCom
     operation = called(content)
     received = signer.prove_command_under(claim, command_hash(content), action_of(operation))
     return SignedCommand(encode(content, received), content.transaction, operation)
+
+
+def empty_content_at(transaction: Id, reason: str) -> Content:
+    """A content under the transaction id `transaction`, for `reason`, doing nothing yet."""
+    return Content(transaction=transaction, reason=reason)
 
 
 def empty_content(reason: str) -> Content:

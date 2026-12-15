@@ -5,6 +5,7 @@ The signature is deterministic (RFC 8032). The private half is never printed: `r
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -27,13 +28,23 @@ class SecretNotThirtyTwoBytes(SregError):
 class OriginKey:
     """The private half of an origin's key."""
 
-    __slots__ = ("_private", "public_bytes")
+    __slots__ = ("_seed", "_private", "public_bytes")
 
     def __init__(self, seed: bytes) -> None:
         if len(seed) != KEY_BYTES:
             raise SecretNotThirtyTwoBytes(len(seed))
+        self._seed = bytes(seed)
         self._private = Ed25519PrivateKey.from_private_bytes(seed)
         self.public_bytes: bytes = self._private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+
+    @staticmethod
+    def generate() -> OriginKey:
+        """A new key from the system's randomness."""
+        return OriginKey(os.urandom(KEY_BYTES))
+
+    def export_secret(self) -> bytes:
+        """The secret's 32 bytes: for a key file's writer or an agent key return only."""
+        return self._seed
 
     def sign(self, message: bytes) -> bytes:
         """The signature of a message under this key (RFC 8032): 64 bytes."""

@@ -10,10 +10,31 @@ from enum import IntEnum
 from typing import Literal
 from urllib.parse import quote
 
+from .base import SregError
 from .claim import CustomKey, Received
 from .ids import Id
 from .leaf import Domain, f_bytes, f_id, f_int, f_text, leaf
 from .octets import to_base64
+
+CONTRACT_VERSION = 13
+"""The version of the routes' contract this SDK is written against (crates/contract/src/lib.rs `CONTRACT_VERSION`): the SDK's one place for it."""
+
+
+class ContractVersionMismatch(SregError):
+    """The product's `GET /v1/contract` answers a version other than the one this SDK is written against (`CONTRACT_VERSION`)."""
+
+    def __init__(self, held: int, served: int) -> None:
+        super().__init__(f"the SDK is written against contract version {held} and the product serves contract version {served}")
+        self.held = held
+        self.served = served
+
+
+def contract_version_held(served: int) -> int:
+    """The version the product serves, when it is the one this SDK is written against; any other is a `ContractVersionMismatch`."""
+    if served != CONTRACT_VERSION:
+        raise ContractVersionMismatch(CONTRACT_VERSION, served)
+    return served
+
 
 PROOF_HEADER = "jowgik-proof"
 """The header a read or a platform request carries its proof in."""
@@ -21,9 +42,9 @@ PROOF_HEADER = "jowgik-proof"
 KIND_QUERY = "kind"
 """The one query of the read of a kind's units: the kind's name."""
 
-READ_TAG = "sysregister.front.read.1"
+READ_TAG = "jowgik.front.read.1"
 
-PLATFORM_TAG = "sysregister.front.platform.1"
+PLATFORM_TAG = "jowgik.front.platform.1"
 """The tag of the hash a portal signs for a platform request (`request_hash`)."""
 
 ORGANIZATION_QUERY = "organization"
@@ -66,7 +87,13 @@ DEPLOY = Route("POST", "/v1/walls/{wall}/deploy")
 NAMED_ACT = Route("POST", "/v1/walls/{wall}/acts/named")
 NAMED_UNIT = Route("POST", "/v1/walls/{wall}/units/{unit}/named")
 UNITS_OF = Route("GET", "/v1/walls/{wall}/units")
+READS = Route("POST", "/v1/walls/{wall}/reads")
+UNIT_VERSIONS = Route("GET", "/v1/walls/{wall}/units/{unit}/versions")
+OUTCOME = Route("GET", "/v1/walls/{wall}/outcomes/{transaction}")
+REPLAY = Route("GET", "/v1/walls/{wall}/replay")
+HEADS = Route("GET", "/v1/walls/{wall}/heads/{number}")
 KINDS = Route("GET", "/v1/walls/{wall}/kinds")
+KIND_DECLARING = Route("GET", "/v1/walls/{wall}/kinds/{kind}/declaring")
 NODE_MEMBERS = Route("GET", "/v1/walls/{wall}/nodes/{node}/members")
 CONTRACT = Route("GET", "/v1/contract")
 WALLS = Route("POST", "/v1/walls")
@@ -94,6 +121,11 @@ def read_hash(asked: Asked, target: Id) -> bytes:
 def read_named_hash(asked: Asked, target: Id, name: str) -> bytes:
     """The hash a read of a name signs: so a read signed for one name is no read of another (`Asked::named`)."""
     return leaf(Domain.COMMAND, [f_text(READ_TAG), f_int(int(asked)), f_id(target), f_text(name)])
+
+
+def read_numbered_hash(asked: Asked, target: Id, number: int) -> bytes:
+    """The hash a read of a number signs: the read tag, what it asks, the wall and the number, so a read signed for one number is no read of another (`Asked::numbered`)."""
+    return leaf(Domain.COMMAND, [f_text(READ_TAG), f_int(int(asked)), f_id(target), f_int(number)])
 
 
 def deploy_hash(wall: Id, target: Target) -> bytes:

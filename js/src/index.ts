@@ -21,6 +21,7 @@ export * from "./place.js";
 export * from "./secretkey.js";
 export * from "./publishable.js";
 export * from "./creation.js";
+export * from "./grants.js";
 export * from "./rules.js";
 export * from "./shelf.js";
 export * from "./unique.js";

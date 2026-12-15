@@ -1,11 +1,38 @@
-// The answers of the front's four read routes (ADR 0005 section 5; crates/front/src/answer.rs and kinds.rs, each declared once in the
-// front's `wire_types!` and shown by `GET /v1/contract`): the members of a node, the units of a kind, every version of a unit and
-// the kinds an organization holds. Every answer is read by its fields; a field the answer lacks or types otherwise is a `WireError`.
+// The answers of the front's read routes (ADR 0005 section 5; crates/front/src/answer.rs and kinds.rs, each declared once in the
+// front's `wire_types!` and shown by `GET /v1/contract`): the facts a unit holds now, the members of a node, the units of a kind,
+// every version of a unit and the kinds an organization holds. Every answer is read by its fields; a field the answer lacks or types otherwise is a `WireError`.
 
 import { Id, parseId } from "./id.js";
 import { Fields } from "./json.js";
 import { fromBase64 } from "./octets.js";
 import { decodeValue, FactValue, Stance, stanceOf } from "./fact.js";
+
+/** A fact a unit holds, as a read shows it: its stance and the transaction that stated it. */
+export interface HeldFact {
+  readonly attribute: Id;
+  readonly value: FactValue;
+  readonly stance: Stance;
+  readonly transaction: Id;
+}
+
+/** `POST /v1/walls/{wall}/reads`: the facts a unit holds now, each with its stance and the transaction that stated it; a retraction is a line of its own. */
+export interface UnitFacts {
+  readonly unit: Id;
+  readonly facts: readonly HeldFact[];
+}
+
+/** The signed read's answer (crates/serve/src/lib.rs `facts`): each fact's value decoded by its `type`. */
+export function unitFactsOf(fields: Fields): UnitFacts {
+  return {
+    unit: parseId(fields.text("unit")),
+    facts: fields.list("facts").map((each) => ({
+      attribute: parseId(each.text("attribute")),
+      value: decodeValue(each.number("type"), fromBase64(each.text("value"))),
+      stance: stanceOf(each.number("stance")),
+      transaction: parseId(each.text("transaction")),
+    })),
+  };
+}
 
 /** One row of a node's memberships: a join or a leave, the transaction that made it and the node's count after it. */
 export interface MemberChange {
