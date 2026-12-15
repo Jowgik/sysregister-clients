@@ -19,6 +19,8 @@ src/sysregister/errors.py
 src/sysregister/exactjson.py
 src/sysregister/fact.py
 src/sysregister/fields.py
+src/sysregister/grants.py
+src/sysregister/history.py
 src/sysregister/ids.py
 src/sysregister/key.py
 src/sysregister/keyfile.py
@@ -38,6 +40,7 @@ src/sysregister/publishable.py
 src/sysregister/put.py
 src/sysregister/py.typed
 src/sysregister/query.py
+src/sysregister/reads.py
 src/sysregister/rules.py
 src/sysregister/secretkey.py
 src/sysregister/shelf.py
@@ -54,9 +57,12 @@ tests/test_acts.py
 tests/test_bytes.py
 tests/test_codegen.py
 tests/test_cold_wake.py
+tests/test_contract_version.py
 tests/test_define.py
 tests/test_deploy_wait.py
 tests/test_developer.py
+tests/test_grants.py
+tests/test_history.py
 tests/test_idempotency.py
 tests/test_membership.py
 tests/test_money.py
@@ -68,6 +74,7 @@ tests/test_platform.py
 tests/test_platform_wire.py
 tests/test_publishable.py
 tests/test_query.py
+tests/test_reads.py
 tests/test_secretkey.py
 tests/test_trigger.py
 tests/test_unique.py
